@@ -101,7 +101,7 @@ fun EmailVerifyDialog(email: String, onDismiss: () -> Unit, onVerified: () -> Un
                     },
                     singleLine = true,
                     placeholder = { Text("••••••", color = Dim, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
-                    textStyle = TextStyle(color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 10.sp, textAlign = TextAlign.Center),
+                    textStyle = TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 10.sp, textAlign = TextAlign.Center),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Sky, unfocusedBorderColor = Dim.copy(alpha = 0.4f), cursorColor = Sky),
                     modifier = Modifier.fillMaxWidth().testTag("input_verify_otp"),

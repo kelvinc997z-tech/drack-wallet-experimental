@@ -320,7 +320,7 @@ fun CoupleChatView(
                 Modifier.size(56.dp).clip(AppFieldShape).background(if (showStickers) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.10f))
                     .clickable(role = Role.Button, onClickLabel = tr("Stiker")) { showStickers = !showStickers }.testTag("btn_stickers"),
                 contentAlignment = Alignment.Center
-            ) { Text("☺", color = Sky, fontSize = 24.sp) }
+            ) { com.example.moneymanager.AppIcon("😊", tint = Sky, size = 24.dp) }
             Box(
                 Modifier.size(56.dp).clip(AppFieldShape).background(Hairline.copy(alpha = 0.10f))
                     .clickable(role = Role.Button, onClickLabel = tr("Bagikan transaksi")) { showTxPicker = true }.testTag("btn_chat_tx"),

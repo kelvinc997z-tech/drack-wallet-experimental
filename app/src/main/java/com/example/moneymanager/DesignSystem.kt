@@ -84,9 +84,9 @@ object AppRadius {
 
 /** Ukuran teks baku. */
 object AppType {
-    val screenTitle = 24.sp
-    val screenSubtitle = 12.sp
-    val sectionTitle = 17.sp
+    val screenTitle = 28.sp
+    val screenSubtitle = 13.sp
+    val sectionTitle = 18.sp
     val body = 14.sp
     val label = 12.sp
     val caption = 11.sp
@@ -96,15 +96,16 @@ object AppType {
 }
 
 /** Bentuk baku (pakai ini, jangan RoundedCornerShape(…) lepas, untuk tombol/kolom isian/chip). */
-val AppButtonShape = RoundedCornerShape(14.dp)
+// Embun: tombol dan chip berbentuk pil penuh (sesuai DESIGN.md: pil hanya untuk tombol, chip, tab bar)
+val AppButtonShape = RoundedCornerShape(percent = 50)
 val AppFieldShape = RoundedCornerShape(18.dp)
-val AppChipShape = RoundedCornerShape(14.dp)
+val AppChipShape = RoundedCornerShape(percent = 50)
 val AppBadgeShape = RoundedCornerShape(10.dp)
 val AppTileShape = RoundedCornerShape(16.dp)
 val AppPanelShape = RoundedCornerShape(22.dp)
 
 /** Tinggi tombol utama/sekunder. */
-val AppButtonHeight = 42.dp
+val AppButtonHeight = 48.dp
 
 // ---------------------------------------------------------------------------------------------
 // Warna adaptif Day/Night (membaca ThemeState seperti Sky/Ink/Hairline, aman dipanggil di mana saja)
@@ -117,25 +118,25 @@ val Warn: Color get() = if (ThemeState.isDark) Amber else Color(0xFFD97706)
 val OnBright = Color(0xFF04213B)
 
 /** Isian halus untuk chip tak terpilih, kotak info, baris bertumpuk. */
-fun appSubtleFill(): Color = ThemeState.theme?.ink?.copy(alpha = 0.06f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9)
+fun appSubtleFill(): Color = ThemeState.theme?.ink?.copy(alpha = 0.06f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.08f) else Fresh.LightSubtle
 
 /** Isian kontrol bulat (tombol ikon, avatar, pil). */
-fun appControlFill(): Color = ThemeState.theme?.ink?.copy(alpha = 0.08f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFE2E8F0)
+fun appControlFill(): Color = ThemeState.theme?.ink?.copy(alpha = 0.08f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.10f) else Fresh.LightControl
 
 /** Garis tepi kartu/baris. */
-fun appCardBorder(): Color = ThemeState.theme?.ink?.copy(alpha = 0.1f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFE2E8F0)
+fun appCardBorder(): Color = ThemeState.theme?.ink?.copy(alpha = 0.1f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.12f) else Fresh.LightControl
 
 /** Garis tepi kontrol (kolom isian, tombol garis, chip tak terpilih). */
-fun appOutline(): Color = ThemeState.theme?.ink?.copy(alpha = 0.2f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.20f) else Color(0xFFCBD5E1)
+fun appOutline(): Color = ThemeState.theme?.ink?.copy(alpha = 0.2f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.20f) else Fresh.LightOutline
 
 /** Lintasan progress bar / slider. */
-fun appTrackColor(): Color = ThemeState.theme?.ink?.copy(alpha = 0.1f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFE2E8F0)
+fun appTrackColor(): Color = ThemeState.theme?.ink?.copy(alpha = 0.1f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.10f) else Fresh.LightControl
 
 /** Pemisah tipis. */
-fun appDivider(): Color = ThemeState.theme?.ink?.copy(alpha = 0.08f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFE2E8F0)
+fun appDivider(): Color = ThemeState.theme?.ink?.copy(alpha = 0.08f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.08f) else Fresh.LightControl
 
 /** Teks petunjuk/nonaktif. */
-fun appTextMuted(): Color = ThemeState.theme?.ink?.copy(alpha = 0.45f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.40f) else Color(0xFF94A3B8)
+fun appTextMuted(): Color = ThemeState.theme?.ink?.copy(alpha = 0.45f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.40f) else Fresh.LightMuted
 
 /** Warna kolom isian baku. [accent] = warna garis saat fokus. */
 @Composable
@@ -203,7 +204,8 @@ fun AppBackButton(onClick: () -> Unit, modifier: Modifier = Modifier, contentDes
 @Composable
 fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(title, color = Ink, fontSize = AppType.screenTitle, fontWeight = FontWeight.Bold, fontFamily = dotFont())
+        // Tema bawaan: judul besar tebal satu warna, tanpa campuran tebal-tipis
+        Text(title, color = Ink, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-0.9).sp, lineHeight = 34.sp)
         if (subtitle != null) Text(subtitle, color = Dim, fontSize = AppType.screenSubtitle)
     }
 }
@@ -211,8 +213,23 @@ fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Mo
 /** Tema berlatar (foto/gradien): lapisan kaca di belakang teks lepas agar terbaca; mode terang/gelap biasa tidak berubah. */
 @Composable
 fun Modifier.themeScrim(h: androidx.compose.ui.unit.Dp = 12.dp, v: androidx.compose.ui.unit.Dp = 8.dp): Modifier {
-    val t = ThemeState.theme ?: return this
-    return this.clip(RoundedCornerShape(20.dp)).background(t.card.copy(alpha = if (t.fx == "flowers") 0.62f else if (t.fx != null || t.grad != null) 0.72f else 0.5f)).padding(horizontal = h, vertical = v)
+    // Tema hanya mengganti warna, latar, dan kaca: tidak ada lapisan atau jarak tambahan, tata letak sama dengan Netral
+    return this
+}
+
+/**
+ * Wadah kelompok tombol di bilah atas Beranda (pil ruang, saklar mode, lonceng, profil): kapsul yang sama dengan tema
+ * kaca di semua tema. Tema bawaan memakai isian polos tipis (tanpa kaca).
+ */
+@Composable
+fun Modifier.topBarGroup(): Modifier {
+    ThemeState.theme?.let { t ->
+        return this.clip(RoundedCornerShape(20.dp)).background(t.card.copy(alpha = if (t.fx == "flowers") 0.62f else if (t.fx != null || t.grad != null) 0.72f else 0.5f)).padding(horizontal = 8.dp, vertical = 4.dp)
+    }
+    val dark = LocalIsDark.current
+    return this.clip(RoundedCornerShape(20.dp))
+        .background(if (dark) Color.White.copy(alpha = 0.06f) else Fresh.LightControl.copy(alpha = 0.7f))
+        .padding(horizontal = 8.dp, vertical = 4.dp)
 }
 
 /** Header layar lengkap: [tombol kembali] judul + keterangan [aksi di kanan]. */
@@ -272,13 +289,19 @@ fun DialogTitle(text: String, color: Color = Ink) {
 fun SectionTitle(text: String, modifier: Modifier = Modifier, scrim: Boolean = true, action: (@Composable () -> Unit)? = null) {
     val m = if (scrim) modifier.themeScrim(10.dp, 4.dp) else modifier
     if (action == null) {
-        Text(text, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, modifier = m)
+        SectionTitleText(text, m)
     } else {
         Row(m.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            SectionTitleText(text, Modifier.weight(1f))
             action()
         }
     }
+}
+
+/** Teks judul bagian: tebal satu warna di semua tema. */
+@Composable
+private fun SectionTitleText(text: String, modifier: Modifier) {
+    Text(text, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFamily = displayFont(), letterSpacing = (-0.3).sp, modifier = modifier)
 }
 
 /** Label kelompok huruf besar kecil (dipakai di atas kartu pengaturan). */
@@ -294,7 +317,7 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 // Tombol
 // ---------------------------------------------------------------------------------------------
 
-/** Tombol utama: latar aksen solid, tinggi 48dp, radius 14dp. */
+/** Tombol utama: pil warna tinta (hitam di terang, gading di gelap; tema kustom: warna tombol tema), tinggi 48dp. */
 @Composable
 fun AppPrimaryButton(
     text: String,
@@ -302,8 +325,8 @@ fun AppPrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loading: Boolean = false,
-    containerColor: Color = Sky,
-    contentColor: Color = OnSky
+    containerColor: Color = BankBlue,
+    contentColor: Color = BankOnPrimary
 ) {
     Button(
         onClick = onClick,
@@ -395,7 +418,25 @@ fun AppTonalButton(
 // Chip, lencana, keadaan kosong
 // ---------------------------------------------------------------------------------------------
 
-/** Chip pilihan (filter/segmen kecil): terpilih = aksen, tidak terpilih = isian halus. */
+/**
+ * Permukaan chip. Tema bawaan (Embun Segar): terpilih = pil hitam berteks putih (terang) / pil gading berteks tinta (gelap), tidak terpilih = pil kaca.
+ * Tema kustom: gaya lama (kaca bernuansa aksen + garis aksen) supaya warna tema tetap terasa.
+ */
+@Composable
+internal fun Modifier.chipSurface(selected: Boolean, accent: Color): Modifier =
+    if (ThemeState.theme == null && accent == Sky) {
+        if (selected) this.clip(AppChipShape).background(if (ThemeState.isDark) Fresh.Ivory else Fresh.LightInk)
+        else this.glassSurface(AppChipShape)
+    } else this
+        .glassSurface(AppChipShape, tint = if (selected) accent else null, tintAlpha = 0.24f)
+        .border(1.dp, if (selected) accent else Color.Transparent, AppChipShape)
+
+/** Warna label chip, pasangan [chipSurface]. */
+internal fun chipLabel(selected: Boolean, accent: Color): Color =
+    if (ThemeState.theme == null && accent == Sky) (if (selected) (if (ThemeState.isDark) Fresh.LightInk else Color.White) else Dim)
+    else if (selected) accent else Dim
+
+/** Chip pilihan (filter/segmen kecil): terpilih = pil tombol utama (tema bawaan) atau aksen (tema kustom), tidak terpilih = kaca. */
 @Composable
 fun AppChip(
     text: String,
@@ -406,15 +447,14 @@ fun AppChip(
 ) {
     Box(
         modifier
-            .glassSurface(AppChipShape, tint = if (selected) accent else null, tintAlpha = 0.24f)
-            .border(1.dp, if (selected) accent else Color.Transparent, AppChipShape)
+            .chipSurface(selected, accent)
             .pressScale(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text, color = if (selected) accent else Dim, fontSize = AppType.label,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1
+            text, color = chipLabel(selected, accent), fontSize = AppType.label,
+            fontWeight = if (ThemeState.theme == null) (if (selected) FontWeight.Medium else FontWeight.Normal) else if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1
         )
     }
 }
@@ -441,13 +481,12 @@ fun AppTapChip(
     ) {
         Box(
             Modifier
-                .glassSurface(AppChipShape, tint = if (selected) accent else null, tintAlpha = 0.24f)
-                .border(1.dp, if (selected) accent else Color.Transparent, AppChipShape)
-                .padding(horizontal = 12.dp, vertical = 7.dp)
+                .chipSurface(selected, accent)
+                .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             Text(
-                text, color = if (selected) accent else Dim, fontSize = AppType.label,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1
+                text, color = chipLabel(selected, accent), fontSize = AppType.label,
+                fontWeight = if (ThemeState.theme == null) (if (selected) FontWeight.Medium else FontWeight.Normal) else if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1
             )
         }
     }

@@ -441,7 +441,7 @@ fun CoupleCollaborationScreen(
                 onDepositGoal(goal.id, amount)
                 depositGoalTarget = null
                 val reached = goal.targetAmount > 0 && goal.currentAmount < goal.targetAmount && goal.currentAmount + amount >= goal.targetAmount
-                GooseyCenter.toast(if (reached) tr("Selamat, {0} tercapai! 🎉", goal.title) else tr("{0} masuk ke {1}", amount.rupiah(), goal.title))
+                GooseyCenter.toast(if (reached) tr("Selamat, {0} tercapai!", goal.title) else tr("{0} masuk ke {1}", amount.rupiah(), goal.title))
             }
         )
     }
@@ -506,7 +506,7 @@ fun InvitePartnerCard(
         NextStep("2", tr("Pasangan membuka tautan, atau memilih Punya kode lalu memasukkannya."))
         NextStep("3", tr("Begitu terhubung, nama pasangan muncul di sini."))
         Spacer(Modifier.height(6.dp))
-        Text(tr("Sambil menunggu, Anda sudah bisa mencatat di sini."), color = Dim, fontSize = AppType.label, lineHeight = 17.sp)
+        Text(tr("Sambil menunggu, kamu sudah bisa mencatat di sini."), color = Dim, fontSize = AppType.label, lineHeight = 17.sp)
         Spacer(Modifier.height(12.dp))
         if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -671,7 +671,7 @@ internal fun SharedTransactionCard(
     val who = ids?.name(tx.paidByUid, tx.paidByName) ?: tx.paidByName
     val amountText = (if (isExpense) "- " else "+ ") + tx.amount.rupiah()
     val amountColor = if (isExpense) appExpenseColor() else appIncomeColor()
-    val byLine = (if (ids?.isMe(tx.paidByUid) == true) tr("Oleh Anda") else tr("Oleh {0}", who.ifBlank { tr("Pasangan") })) +
+    val byLine = (if (ids?.isMe(tx.paidByUid) == true) tr("Oleh kamu") else tr("Oleh {0}", who.ifBlank { tr("Pasangan") })) +
         " · " + tr(tx.wallet) + if (tx.dateMillis > 0) " · " + tx.dateMillis.fmtDate() else ""
     GlassCard(Modifier.fillMaxWidth().testTag("tx_card"), onClick = onClick) {
         Row(verticalAlignment = Alignment.Top) {
@@ -906,7 +906,10 @@ private fun GoalCard(goal: FamilyGoal, onDepositClick: () -> Unit, onEditClick: 
         )
         if (done) {
             Spacer(Modifier.height(6.dp))
-            Text(tr("Impian tercapai, selamat berdua! 🎉"), color = appIncomeColor(), fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                AppIcon("🎉", tint = appIncomeColor(), size = 14.dp)
+                Text(tr("Impian tercapai, selamat berdua!"), color = appIncomeColor(), fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+            }
         } else if (daysLeft != null) {
             Spacer(Modifier.height(6.dp))
             val date = goal.targetDateMillis!!.fmtDate()
@@ -1677,9 +1680,10 @@ private fun CoupleAccountsView(
     var dialogFor by remember { mutableStateOf<String?>(null) }
     // Rincian rekening (saldo, saldo awal, riwayat) seperti di ruang pribadi
     var detailFor by remember { mutableStateOf<String?>(null) }
+    // Ubah Rekening di rincian: formulir dompet ini terbuka di atas rincian, rincian tetap terbuka setelah disimpan
     detailFor?.let { id ->
         wallets.firstOrNull { it.id == id }?.let { w ->
-            CoupleWalletDetailSheet(w, transactions, onEdit = { detailFor = null; dialogFor = id }, onDismiss = { detailFor = null })
+            CoupleWalletDetailSheet(w, transactions, onEdit = { dialogFor = id }, onDismiss = { detailFor = null })
         }
     }
     val shown = wallets.filter { it.archived == showArchived }
@@ -1707,8 +1711,8 @@ private fun CoupleAccountsView(
             onDismiss = { dialogFor = null },
             onSave = { name, init, type, icon, _ -> onSave(existing?.id, name, init, type, icon, existing?.archived ?: false); dialogFor = null },
             creditEnabled = false,
-            onArchiveToggle = { existing?.let { onSave(it.id, it.name, it.initialBalance, it.type, it.icon, !it.archived) }; dialogFor = null },
-            onDelete = { existing?.let { onDelete(it.id) }; dialogFor = null }
+            onArchiveToggle = { existing?.let { onSave(it.id, it.name, it.initialBalance, it.type, it.icon, !it.archived) }; dialogFor = null; detailFor = null },
+            onDelete = { existing?.let { onDelete(it.id) }; dialogFor = null; detailFor = null }
         )
     }
 

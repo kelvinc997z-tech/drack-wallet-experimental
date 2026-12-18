@@ -46,6 +46,8 @@ class MainActivity : FragmentActivity() {
         // Muat preferensi Light/Dark sebelum frame pertama agar tidak berkedip
         ThemeState.init(this)
         WalletProfile.init(this)
+        // HP lemah (RAM kecil, Android 11 ke bawah, 4 inti): efek kaca dibuat ringan otomatis
+        com.example.moneymanager.Perf.init(this)
 
         setContent {
             var crashReport by remember { mutableStateOf(pendingCrash) }

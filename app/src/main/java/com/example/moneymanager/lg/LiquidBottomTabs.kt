@@ -68,6 +68,11 @@ fun LiquidBottomTabs(
     accentColor: Color = Color(0xFFB8892B),
     containerColor: Color = Color(0xFFFFFFFF).copy(0.38f),
     isLightTheme: Boolean = true,
+    // Warna lensa. Bila transparan, lensa memakai kilau putih tipis bawaan. Bila diisi, warna ini dikalikan (Multiply)
+    // ke isi lensa: kaca terang jadi berwarna, ikon tinta di bawahnya tetap gelap dan terbaca.
+    lensTint: Color = Color.Transparent,
+    // Kekuatan blur isi di balik bilah (dp). Bilah dan baris tab tersembunyi (dasar lensa tab aktif) memakai nilai yang sama.
+    blurRadius: Float = 14f,
     content: @Composable RowScope.() -> Unit
 ) {
     val tabsBackdrop = rememberLayerBackdrop()
@@ -164,8 +169,8 @@ fun LiquidBottomTabs(
                     backdrop = backdrop,
                     shape = { CircleShape },
                     effects = {
-                        vibrancy()
-                        blur(14f.dp.toPx())
+                        // blurRadius 0 = mode ringan: tanpa blur dan vibrancy (paling mahal di GPU)
+                        if (blurRadius > 0f) { vibrancy(); blur(blurRadius.dp.toPx()) }
                         lens(24f.dp.toPx(), 24f.dp.toPx())
                     },
                     layerBlock = {
@@ -202,8 +207,7 @@ fun LiquidBottomTabs(
                         shape = { CircleShape },
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
-                            vibrancy()
-                            blur(8f.dp.toPx())
+                            if (blurRadius > 0f) { vibrancy(); blur(blurRadius.dp.toPx()) }
                             lens(
                                 24f.dp.toPx() * progress,
                                 24f.dp.toPx() * progress
@@ -272,6 +276,7 @@ fun LiquidBottomTabs(
                     },
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
+                        if (lensTint.alpha > 0f) drawRect(lensTint, blendMode = BlendMode.Multiply)
                         drawRect(Color.White.copy(alpha = 0.16f * (1f - progress)))
                     }
                 )

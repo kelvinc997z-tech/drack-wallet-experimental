@@ -8,6 +8,7 @@ import android.graphics.Shader
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
 import com.example.R
 import kotlinx.coroutines.runBlocking
@@ -136,6 +137,7 @@ class WidgetTest {
     @Test fun rendersAllWidgetsLightAndDark() {
         seed()
         val dir = File(System.getProperty("widget.shots.dir") ?: "build/widget-shots")
+        ThemePreference(app).saveTheme("", dark = false, twoTone = false)
         val light = renderAll()
         // Nilai dari data contoh: total = rekening + kantong + investasi (harga cache)
         // AppDb tunggal bisa berisi data tes lain saat seluruh suite berjalan: hitung harapan dari isi DB
@@ -153,11 +155,47 @@ class WidgetTest {
         save(sheet(light, dark = false), dir, "widgets-terang")
         sizes.forEach { (kind, _) -> save(bitmapOf(light.getValue(kind)), File(dir, "preview"), kind.name.lowercase()) }
 
-        RuntimeEnvironment.setQualifiers("+night")
+        ThemePreference(app).saveTheme("", dark = true, twoTone = false)
         val dark = renderAll()
         val chg = DrackWidget.marketItems(app).map { it.apply(app, android.widget.FrameLayout(app)) }[1].findViewById<TextView>(R.id.widget_mi_chg)
-        assertEquals(app.getColor(R.color.widget_pos), chg.currentTextColor) // BTC +1,84% → hijau versi malam
+        assertEquals(0xFF5BE6A8.toInt(), chg.currentTextColor) // Tema aplikasi gelap, terlepas dari tema sistem
         save(sheet(dark, dark = true), dir, "widgets-gelap")
         assertTrue(File(dir, "widgets-gelap.png").length() > 0)
+    }
+
+    @Test fun matrixWidgetFollowsTheSavedToggle() {
+        val prefs = ThemePreference(app)
+        try {
+            prefs.saveTheme(MATRIX_LIGHT_THEME_ID, dark = false, twoTone = false)
+            ThemeState.init(app)
+            assertEquals(MATRIX_THEME_ID, prefs.custom)
+            assertEquals(MATRIX_LIGHT_THEME_ID, ThemeState.theme?.id)
+
+            fun balance() = runBlocking {
+                DrackWidget.build(app, setOf(DrackWidget.Kind.BALANCE))
+                    .getValue(DrackWidget.Kind.BALANCE)
+                    .apply(app, FrameLayout(app))
+            }
+
+            val light = balance()
+            assertEquals(0xFF000000.toInt(), light.findViewById<TextView>(R.id.widget_balance).currentTextColor)
+            assertEquals(ThemeState.theme?.hero?.toArgb(), light.backgroundTintList?.defaultColor)
+
+            ThemeState.toggle(app, true)
+            ThemeState.init(app)
+            assertEquals(MATRIX_THEME_ID, prefs.custom)
+            assertTrue(prefs.isDark)
+            assertEquals(MATRIX_THEME_ID, ThemeState.theme?.id)
+            val dark = balance()
+            assertEquals(0xFFFFFFFF.toInt(), dark.findViewById<TextView>(R.id.widget_balance).currentTextColor)
+            assertEquals(ThemeState.theme?.hero?.toArgb(), dark.backgroundTintList?.defaultColor)
+
+            ThemeState.toggle(app, false)
+            assertEquals(MATRIX_LIGHT_THEME_ID, ThemeState.theme?.id)
+            assertEquals(false, prefs.isDark)
+        } finally {
+            prefs.saveTheme("", dark = true, twoTone = false)
+            ThemeState.init(app)
+        }
     }
 }

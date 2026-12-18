@@ -501,7 +501,10 @@ fun ExpenseAnalyticsScreen(
                             Text(tr("Nama File:"), color = Dim, fontSize = 11.sp)
                             Text(result.fileName, color = Sky, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             if (result.isSavedToDownloads) {
-                                Text(tr("✓ Tersimpan di folder Download perangkat"), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    AppIcon("✓", tint = appIncomeColor(), size = 13.dp)
+                                    Text(tr("Tersimpan di folder Download perangkat"), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
                             }
                         }
                     }

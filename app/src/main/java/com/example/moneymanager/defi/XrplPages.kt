@@ -109,7 +109,7 @@ internal fun XrpSendPage(c: DefiController, busy: Boolean, onNext: (to: String, 
             trailingIcon = { TextButton(onClick = { onNext(to, "", tag, true) }, enabled = valid && tagValid && !busy) { Text(tr("Maks"), color = Sky) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             colors = fieldColors(), shape = RoundedCornerShape(14.dp),
-            textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
     WarnBox(tr("Mulai dengan nominal kecil. Akun XRP wajib menyisakan cadangan minimum (saat ini 1 XRP) dan alamat baru harus menerima minimal sebesar cadangan itu."))

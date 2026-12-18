@@ -5,24 +5,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import com.example.R
-
-/**
- * Tema "Titik Matriks": latar hitam berpola titik, angka besar memakai font titik Doto (SIL OFL 1.1,
- * lisensi di assets/licenses/LICENSE-Doto.txt). Teks biasa tetap Nunito supaya mudah dibaca.
- */
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val DotoFamily = FontFamily(
-    Font(R.font.doto, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(800))),
-    Font(R.font.doto, FontWeight.ExtraBold, variationSettings = FontVariation.Settings(FontVariation.weight(900))),
-    Font(R.font.doto, FontWeight.Black, variationSettings = FontVariation.Settings(FontVariation.weight(900))),
-    Font(R.font.doto, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
-)
-
-/** Font titik untuk angka besar dan judul layar bila tema Titik Matriks aktif; null = font bawaan. */
-fun dotFont(): FontFamily? = if (ThemeState.theme?.fx == "dotmatrix") DotoFamily else null
 
 /** Pola titik halus di latar: jarak 14dp, titik 1dp; putih 8% di latar gelap, hitam 10% di latar terang. */
 internal fun DrawScope.drawDotGrid(dark: Boolean = ThemeState.theme?.dark != false) {
@@ -38,16 +22,22 @@ internal fun DrawScope.drawDotGrid(dark: Boolean = ThemeState.theme?.dark != fal
 }
 
 /**
- * Font teks untuk tema Titik Matriks: salinan Nunito yang bentuk angka dan tanda baca angkanya
- * (0-9 . , + - %, termasuk varian tabular) diganti dengan angka Doto. Semua angka di aplikasi jadi
- * bergaya titik, huruf tetap Nunito lengkap dengan bobot dan kerning. Dibuat dengan fontTools dari
- * dua font SIL OFL 1.1 (Nunito, Doto) dan diberi nama keluarga baru "DrackDot".
+ * Huruf Doto (Google Fonts, SIL OFL 1.1, lisensi di assets/licenses/LICENSE-Doto.txt), font titik bulat,
+ * dipakai hanya oleh tema Titik Matriks. Tema lain memakai Plus Jakarta Sans.
+ * Doto berupa font variabel (sumbu bobot); di Android di bawah 8 bobotnya tetap bawaan font.
  */
-val DotTextFamily = FontFamily(
-    Font(R.font.nunito_dot_regular, FontWeight.Normal), Font(R.font.nunito_dot_medium, FontWeight.Medium),
-    Font(R.font.nunito_dot_semibold, FontWeight.SemiBold), Font(R.font.nunito_dot_bold, FontWeight.Bold),
-    Font(R.font.nunito_dot_extrabold, FontWeight.ExtraBold),
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun doto(w: FontWeight, axis: Int) = Font(
+    R.font.doto, w, variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(axis))
 )
 
-/** Font teks bawaan saat tema Titik Matriks aktif (angka titik, huruf Nunito); null untuk tema lain. */
-fun dotTextFamily(): FontFamily? = if (ThemeState.theme?.fx == "dotmatrix") DotTextFamily else null
+val DotoFamily = FontFamily(
+    doto(FontWeight.Normal, 500), doto(FontWeight.Medium, 600), doto(FontWeight.SemiBold, 700),
+    doto(FontWeight.Bold, 800), doto(FontWeight.ExtraBold, 900), doto(FontWeight.Black, 900),
+)
+
+/** Font judul dan angka besar bila tema Titik Matriks aktif; null = font bawaan. */
+fun dotFont(): FontFamily? = if (ThemeState.theme?.fx == "dotmatrix") DotoFamily else null
+
+/** Font teks bawaan saat tema Titik Matriks aktif; null untuk tema lain. */
+fun dotTextFamily(): FontFamily? = dotFont()

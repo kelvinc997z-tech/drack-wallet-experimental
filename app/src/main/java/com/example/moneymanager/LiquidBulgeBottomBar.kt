@@ -140,16 +140,16 @@ fun LiquidBulgeBottomBar(
     /** Tombol + di samping bilah. Mati secara bawaan: catat transaksi ada di kartu saldo Beranda. */
     showFab: Boolean = false,
     /** Pengaturan → Gaya bilah navigasi: Kaca (tembus pandang + kilau) atau Bawaan (solid). */
-    glass: Boolean = AppPrefs.navGlass
+    glass: Boolean = AppPrefs.glassFx
 ) {
     val fabRotation by androidx.compose.animation.core.animateFloatAsState(if (fabOpen) 45f else 0f, label = "fabRotation")
     val items = remember {
         listOf(
-            NavBulgeItem(tr("Beranda"), Icons.Outlined.Home, Icons.Filled.Home, 0),
-            NavBulgeItem(tr("Mutasi"), Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong, 1),
-            NavBulgeItem(tr("Aset"), Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet, 3),
+            NavBulgeItem(tr("Beranda"), Ph.House, Ph.House, 0),
+            NavBulgeItem(tr("Mutasi"), Ph.Receipt, Ph.Receipt, 1),
+            NavBulgeItem(tr("Aset"), Ph.Wallet, Ph.Wallet, 3),
             // Menu kartu tinggal satu isi (Utang & Piutang), jadi langsung jadi tab
-            NavBulgeItem(tr("Utang"), Icons.Outlined.Handshake, Icons.Filled.Handshake, 10)
+            NavBulgeItem(tr("Utang"), Ph.Handshake, Ph.Handshake, 10)
         )
     }
 
@@ -172,11 +172,13 @@ fun LiquidBulgeBottomBar(
 
     val isDark = LocalIsDark.current
     val density = LocalDensity.current
-    val barBg = if (ThemeState.theme.isAqua) Color(0xFFEAF3FF) else if (isDark) Color(0xFF161B24) else Color.White
-    val borderColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF0F172A).copy(alpha = 0.08f)
+    val barBg = if (ThemeState.theme.isAqua) Color(0xFFEAF3FF) else if (isDark) Color(0xFF1A1F1C) else Color.White
+    val borderColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF161A17).copy(alpha = 0.08f)
     val aqua = ThemeState.theme.isAqua
-    val liquid = if (aqua) Color(0xFF2E9BEA) else if (isDark) BankBlue else Color(0xFF6D4AE8)
-    val inactive = if (isDark) Color(0xFF8A9BB4) else Color(0xFF94A3B8)
+    val liquid = NavInk.bulgeBubble()
+    // Ikon di dalam gelembung: gelap di atas gelembung terang, putih di atas gelembung gelap
+    val onLiquid = NavInk.bulgeIcon()
+    val inactive = if (isDark) Color(0xFF858D87) else Color(0xFF8C948E)
 
     val topInset = 18.dp
     val barHeight = 64.dp
@@ -219,12 +221,12 @@ fun LiquidBulgeBottomBar(
             val glassBorder = if (!glass) Brush.linearGradient(listOf(borderColor, borderColor)) else Brush.linearGradient(
                 if (isDark) listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.12f))
                 else if (aqua) listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.65f))
-                else listOf(Color.White, Color(0xFFCBD5E1).copy(alpha = 0.6f))
+                else listOf(Color.White, Color(0xFFC6CDC4).copy(alpha = 0.6f))
             )
             Box(
                 Modifier
                     .matchParentSize()
-                    .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = if (isDark) Color.Black else Color(0xFF94A3B8))
+                    .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = if (isDark) Color.Black else Color(0xFF8C948E))
                     .clip(shape)
                     .then(
                         if (canBlur) Modifier.hazeEffect(
@@ -275,7 +277,7 @@ fun LiquidBulgeBottomBar(
                         label = "bulgeLift"
                     )
                     val labelColor by animateColorAsState(
-                        targetValue = if (selected) (if (isDark) Color.White else Color(0xFF0F172A)) else inactive,
+                        targetValue = if (selected) (if (isDark) Color.White else Color(0xFF161A17)) else inactive,
                         animationSpec = tween(200),
                         label = "bulgeLabel"
                     )
@@ -299,7 +301,7 @@ fun LiquidBulgeBottomBar(
                         Icon(
                             imageVector = if (item.targetTab == NAV_MENU_TAB && menuOpen) Icons.Filled.Close else if (selected) item.iconSelected else item.icon,
                             contentDescription = null,
-                            tint = if (selected) Color.White else inactive,
+                            tint = if (selected) onLiquid else inactive,
                             modifier = Modifier
                                 .padding(top = topInset + 16.dp)
                                 .size(22.dp)
@@ -340,7 +342,7 @@ fun LiquidBulgeBottomBar(
                 .testTag("fab_add_tx_liquid"),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = fabRotation })
+            Icon(Icons.Filled.Add, contentDescription = null, tint = if (ThemeState.theme == null) BankOnPrimary else Color.White, modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = fabRotation })
         }
     }
 }

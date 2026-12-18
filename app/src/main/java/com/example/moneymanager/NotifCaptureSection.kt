@@ -135,7 +135,7 @@ fun NotifCaptureSection() {
 
     SettingsSection(tr("Tawaran catat dari notifikasi"), Modifier.testTag("notif_capture_section")) {
         Text(
-            tr("DRACK bisa menawarkan pencatatan saat aplikasi bank atau e-wallet yang Anda pilih menampilkan notifikasi transaksi. Tidak ada yang tersimpan otomatis: Anda tetap menekan Simpan di formulir."),
+            tr("DRACK bisa menawarkan pencatatan saat aplikasi bank atau e-wallet yang kamu pilih menampilkan notifikasi transaksi. Tidak ada yang tersimpan otomatis: kamu tetap menekan Simpan di formulir."),
             color = Dim, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(bottom = 8.dp).testTag("notif_explain")
         )
         Text(
@@ -156,7 +156,7 @@ fun NotifCaptureSection() {
         )
         if (!granted) {
             Text(
-                tr("Android meminta Anda mengaktifkan DRACK Wallet di daftar akses notifikasi. DRACK tidak meminta izin lain untuk fitur ini."),
+                tr("Android meminta kamu mengaktifkan DRACK Wallet di daftar akses notifikasi. DRACK tidak meminta izin lain untuk fitur ini."),
                 color = Dim, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(bottom = 8.dp)
             )
         }
@@ -229,7 +229,7 @@ fun NotifCaptureSection() {
             text = {
                 Column {
                     Text(
-                        tr("Hanya aplikasi yang Anda pilih yang dipantau. Pilih aplikasi bank atau e-wallet saja."),
+                        tr("Hanya aplikasi yang kamu pilih yang dipantau. Pilih aplikasi bank atau e-wallet saja."),
                         color = Dim, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(bottom = 8.dp)
                     )
                     LazyColumn(Modifier.heightIn(max = 360.dp).testTag("notif_picker_list"), verticalArrangement = Arrangement.spacedBy(0.dp)) {

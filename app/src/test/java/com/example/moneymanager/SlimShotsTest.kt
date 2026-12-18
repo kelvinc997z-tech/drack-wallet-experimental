@@ -62,7 +62,7 @@ class SlimShotsTest {
             rule.setContent {
                 val s by vm.state.collectAsState()
                 CompositionLocalProvider(LocalIsDark provides dark) {
-                    MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                    MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme(), typography = FreshTypography) {
                         GlassBackground { Column(Modifier.fillMaxWidth().padding(16.dp)) { body(s, vm) } }
                     }
                 }

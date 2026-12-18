@@ -99,9 +99,9 @@ object PdfReportGenerator {
         val m = 40f
         val net = totalIncome - totalExpense
 
-        val tfRegular = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, com.example.R.font.inter_regular) }.getOrNull() ?: android.graphics.Typeface.DEFAULT
-        val tfSemi = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, com.example.R.font.inter_semibold) }.getOrNull() ?: android.graphics.Typeface.DEFAULT_BOLD
-        val tfBold = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, com.example.R.font.inter_bold) }.getOrNull() ?: android.graphics.Typeface.DEFAULT_BOLD
+        val tfRegular = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, com.example.R.font.plusjakarta_regular) }.getOrNull() ?: android.graphics.Typeface.DEFAULT
+        val tfSemi = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, com.example.R.font.plusjakarta_semibold) }.getOrNull() ?: android.graphics.Typeface.DEFAULT_BOLD
+        val tfBold = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, com.example.R.font.plusjakarta_bold) }.getOrNull() ?: android.graphics.Typeface.DEFAULT_BOLD
         fun text(tf: android.graphics.Typeface, size: Float, color: Int, align: Paint.Align = Paint.Align.LEFT) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = tf; textSize = size; this.color = color; textAlign = align
         }

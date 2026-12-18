@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -251,6 +252,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     val financialHealth: StateFlow<FinancialHealthReport> = combine(sharedTransactions, familyGoals) { txs, goals ->
         SerumaConstants.calculateFinancialHealth(txs, goals)
     }
+        .flowOn(com.example.moneymanager.Compute.dispatcher) // hitungan di luar jalur tampilan
         .catch { e ->
             Log.e(TAG, "Error in financialHealth flow", e)
             emit(SerumaConstants.calculateFinancialHealth(emptyList(), emptyList()))

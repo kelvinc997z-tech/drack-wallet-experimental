@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
  */
 
 /** Teks/ikon di atas permukaan [Ink] (putih di mode gelap menjadi teks gelap, dan sebaliknya). */
-fun inverseOnInk(): Color = if (Ink.luminance() > 0.5f) Color(0xFF0F172A) else Color.White
+fun inverseOnInk(): Color = if (Ink.luminance() > 0.5f) Fresh.LightInk else Fresh.DarkInk
 
 /** Warna isian tonal tipis untuk kontrol di atas latar layar. */
 @androidx.compose.runtime.Composable
@@ -125,8 +125,23 @@ fun QuickPill(modifier: Modifier = Modifier, onClick: () -> Unit, content: @Comp
 
 // Tema Titik Matriks: papan angka gelap dengan angka titik; tema lain tetap papan terang
 private val dotPad get() = ThemeState.theme?.let { it.fx == "dotmatrix" && it.dark } == true
-private val KeyBg get() = if (dotPad) Color(0xFF1C1C1C) else Color(0xFFEFEFF3)
-private val KeyInk get() = if (dotPad) Color(0xFFF2F2F2) else Color(0xFF0F172A)
+// Tema bawaan: tombol mengikuti palet aktif (abu hangat netral, ikut mode gelap)
+private val luxPad get() = ThemeState.theme == null
+private val KeyBg get() = when {
+    dotPad -> Color(0xFF1C1C1C)
+    luxPad -> if (ThemeState.isDark) Color.White.copy(alpha = 0.07f) else Fresh.LightBg
+    else -> Color(0xFFEFEFF3)
+}
+private val KeyInk get() = when {
+    dotPad -> Color(0xFFF2F2F2)
+    luxPad -> if (ThemeState.isDark) Fresh.DarkInk else Fresh.LightInk
+    else -> Color(0xFF161A17)
+}
+private val PadBg get() = when {
+    dotPad -> Color(0xFF0B0B0B)
+    luxPad -> if (ThemeState.isDark) Fresh.DarkSurface else Fresh.LightSurface
+    else -> Color.White.copy(alpha = 0.97f)
+}
 private val KeyHeight = 54.dp
 private val KeyGap = 8.dp
 
@@ -135,7 +150,7 @@ private fun Key(label: String, modifier: Modifier = Modifier, onClick: () -> Uni
     Box(
         modifier.height(KeyHeight).clip(RoundedCornerShape(14.dp)).background(KeyBg).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).testTag("key_$label"),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = KeyInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = dotFont()) }
+    ) { Text(label, color = KeyInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = displayFont()) }
 }
 
 /**
@@ -149,7 +164,7 @@ fun QuickNumPad(
     canSave: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier
 ) {
     Box(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(if (dotPad) Color(0xFF0B0B0B) else Color.White.copy(alpha = 0.97f))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(PadBg)
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KeyGap)) {

@@ -1,0 +1,15 @@
+// Build eksperimen: terpasang di samping aplikasi resmi (applicationId + ".experimental"),
+// nama peluncur "Drack Wallet Experimental", ditandatangani kunci debug lokal.
+// Rilis eksperimen (assembleRelease) memakai R8 + penyusutan sumber daya seperti rilis resmi. Kuncinya kunci debug yang sama
+// (lihat tools/experimental/build-release.sh), jadi APK eksperimen lama bisa langsung ditimpa.
+allprojects {
+  plugins.withId("com.android.application") {
+    def sha = project.findProperty("experimentalSha") ?: "dev"
+    ["debug", "release"].each { n ->
+      def bt = android.buildTypes.getByName(n)
+      bt.applicationIdSuffix = ".experimental"
+      bt.versionNameSuffix = "-experimental-" + sha
+      android.sourceSets.getByName(n).res.srcDirs += rootProject.file("tools/experimental/res")
+    }
+  }
+}

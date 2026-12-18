@@ -134,7 +134,22 @@ object Holdings {
     /** Emas (kontrak berjangka COMEX, USD per troy ons) lewat Yahoo; dikonversi ke IDR oleh Worker. */
     const val GOLD_KEY = "s:GC=F"
     /** Pita harga pasar di Beranda: aset pengguna + kripto utama, emas, kurs USD. */
-    fun homeTickerKeys(hs: List<HoldingEntity>) = (hs.map { priceKey(it) } + listOf("c:BTC", "c:ETH", GOLD_KEY, "fx:USD")).distinct().take(40)
+    /**
+     * Daftar pantau yang berlaku: pilihan pengguna, atau bila belum pernah diubah, aset populer saat belum punya aset
+     * (sama dengan pita lama) dan kosong bila sudah punya aset.
+     */
+    fun watchKeys(owned: Collection<String>, watch: List<String>?) = watch ?: if (owned.isEmpty()) TICKER_DEFAULT else emptyList()
+    /** Pita di tab Investasi: aset milik + daftar pantau. */
+    fun assetTickerKeys(hs: List<HoldingEntity>, watch: List<String>?): List<String> {
+        val owned = hs.map { priceKey(it) }
+        return (owned + watchKeys(owned, watch)).distinct().take(40)
+    }
+    /** Pita Beranda: aset milik + daftar pantau + emas dan kurs USD (dipakai konversi mata uang tampilan). */
+    fun homeTickerKeys(hs: List<HoldingEntity>, watch: List<String>? = null): List<String> {
+        val owned = hs.map { priceKey(it) }
+        val w = watch ?: listOf("c:BTC", "c:ETH")
+        return (owned + w + listOf(GOLD_KEY, "fx:USD")).distinct().take(40)
+    }
 
     /** Pita harga saat belum punya aset. */
     val TICKER_DEFAULT = listOf("c:BTC", "c:ETH", "c:SOL", "c:XRP", "s:SPY", "s:QQQ", "s:BBCA.JK", "s:TLKM.JK")

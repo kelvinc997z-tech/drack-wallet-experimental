@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,7 +100,7 @@ fun AssetsScreen(
     }
     // Crypto & ETF: harga live dipakai di header (total aset) dan tab Investasi
     val holdings by vm.holdings.collectAsState()
-    val priceKeys = if (holdings.isEmpty()) Holdings.TICKER_DEFAULT else holdings.map { Holdings.priceKey(it) }
+    val priceKeys = Holdings.assetTickerKeys(holdings, AppPrefs.watchlist)
     val prices = rememberLivePrices(priceKeys)
     val market = Holdings.total(holdings, prices.quotes)
     var holdingSheet by remember { mutableStateOf<HoldingEntity?>(null) }
@@ -120,30 +121,29 @@ fun AssetsScreen(
     val month = s.month.month.getDisplayName(TextStyle.FULL, I18n.locale).replaceFirstChar { it.uppercase() }
     fun sg(v: Long) = (if (v >= 0) "+ " else "- ") + kotlin.math.abs(v).rp()
 
+    val customTheme = ThemeState.theme
+    val heroFill = customTheme?.hero ?: Fresh.Hero
+    val heroInk = if (customTheme == null) Fresh.HeroText else if (heroFill.luminance() > 0.179f) Color.Black else Color.White
+    val heroDim = if (customTheme == null) Fresh.HeroTextDim else heroInk.copy(alpha = 0.9f)
+
     LazyColumn(
         Modifier.fillMaxSize().testTag("assets_screen"),
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 120.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            ScreenHeader(title = tr("Rekening & Kantong"), subtitle = tr("Semua aset Anda dalam satu tempat"))
-        }
+        item { ScreenHeader(title = tr("Rekening & Kantong")) }
 
         item {
-            Column(Modifier.themeScrim().testTag("assets_summary_card")) {
-                AccountStackHeader(
-                    count = s.accounts.size, total = s.wealth + market, filterOn = showArchived,
-                    onFilter = { showArchived = !showArchived }, onAdd = { if (segment == 1) onNew() else addType = if (segment == 2) "INVESTASI" else "BANK" },
-                    filterLabel = if (showArchived) tr("Arsip ✓") else tr("Arsip")
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    AssetLegend(tr("Rekening"), s.accountTotal, Sky, Modifier.weight(1f))
-                    AssetLegend(tr("Kantong"), s.pocketAllTime, Mint, Modifier.weight(1f))
-                    // Nilai pasar holdings ditampilkan terpisah, tidak dicampur ke saldo rekening
-                    if (market > 0) AssetLegend(tr("Aset pasar"), market, Color(0xFFF97316), Modifier.weight(1f))
-                }
+            val parts = buildList {
+                add(tr("Rekening {0}", s.accountTotal.rp()))
+                add(tr("Kantong {0}", s.pocketAllTime.rp()))
+                if (market > 0) add(tr("Pasar {0}", market.rp()))
             }
+            FreshHeroCard(
+                tr("Total nilai aset"), (s.wealth + market).rp(), parts.joinToString("  ·  "),
+                Modifier.testTag("assets_summary_card"), amountTag = "stack_total",
+                fill = heroFill, ink = heroInk, dim = heroDim
+            )
         }
 
         item {
@@ -167,17 +167,32 @@ fun AssetsScreen(
             // Kartu kredit tampil sebagai kartunya sendiri (dengan limit & cicilan), bukan di tumpukan rekening biasa
             val list = if (inv) invest else regular.filter { AccountType.from(it.first.type) != AccountType.KARTU_KREDIT }
             val arc = if (inv) investArc else regularArc
+            val section = if (inv) "investasi" else "rekening"
+            val open = section !in AppPrefs.collapsed
             if (inv) {
                 item { AssetSubtotal(tr("Total investasi"), list.sumOf { it.second } + market, "📈", tr("Akun investasi {0} + nilai pasar {1}", list.sumOf { it.second }.rp(), market.rp()), Holdings.totalPnl(holdings, prices.quotes)) }
-                item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { if (Pro.allow("Investasi")) holdingNew = true }, onEdit = { holdingSheet = it }) }
-                item { Text(tr("Akun investasi"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp)) }
-            } else item { AssetSubtotal(tr("Total rekening"), regular.sumOf { it.second }, "🏦") }
+                item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { if (Pro.allow("Investasi")) holdingNew = true }, onEdit = { holdingSheet = it }, editWatch = true) }
+            }
+            item {
+                FreshSectionHeader(
+                    if (inv) tr("Akun investasi") else tr("Rekening kamu"),
+                    expanded = open, onToggle = { AppPrefs.setCollapsed(section, open) },
+                    toggleTag = "section_toggle_$section"
+                ) {
+                    if (!inv) {
+                        FreshRoundButton(Ph.Package, if (showArchived) tr("Sembunyikan arsip") else tr("Arsip"), "btn_stack_filter", filled = showArchived) { showArchived = !showArchived }
+                        FreshRoundButton(Ph.Plus, tr("Tambah rekening"), "btn_stack_add") { addType = "BANK" }
+                    }
+                }
+            }
             if (!inv && cardUis.isNotEmpty()) item(key = "credit_summary") {
+              Folding(open) {
                 CreditSummarySection(
                     cardUis, installments, today, zone, onOpen = { creditSheet = it.account.id },
                     onRecord = { onAddTx(0, it.account.id) }, onDetail = { onOpenAccountDetail(it.account, it.balance) },
                     onEdit = { creditEdit = it.account }
                 )
+              }
             }
             if (list.isEmpty() && (inv || cardUis.isEmpty())) {
                 item {
@@ -185,12 +200,8 @@ fun AssetsScreen(
                     else AssetEmptyState("🏦", tr("Belum ada rekening aktif"), tr("Tambahkan rekening bank, e-wallet, atau tunai."))
                 }
             }
-            item(key = "stack_$segment") {
-                AccountCardStack(
-                    accounts = list, stats = s.cardStats,
-                    onRecord = { onAddTx(0, it.id) }, onTransfer = { onAddTx(2, it.id) },
-                    onOpen = onOpenAccountDetail
-                )
+            item(key = "list_$segment") {
+                Folding(open) { FreshAccountList(list, onOpenAccountDetail) }
             }
             if (arc.isNotEmpty()) {
                 item {
@@ -234,18 +245,15 @@ fun AssetsScreen(
                 }
             }
             item {
-                // Kartu total: satu blok warna aksi (lavender), angka besar
-                val heroBg = if (ThemeState.isDark) Color(0xFFA48BFA) else Color(0xFF6D4AE8)
-                val heroFg = inverseOnInk()
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(heroBg).padding(20.dp).testTag("pocket_total_card")
+                FreshBlockBox(
+                    Modifier.fillMaxWidth().testTag("pocket_total_card"), RoundedCornerShape(28.dp), heroFill, hero = true
                 ) {
-                    Text(tr("Total semua kantong"), color = heroFg.copy(alpha = 0.8f), fontSize = 13.sp)
-                    Spacer(Modifier.height(4.dp))
-                    Text(s.pocketTotal.rp(), color = heroFg, fontSize = 34.sp, fontWeight = FontWeight.Bold, fontFamily = dotFont(), letterSpacing = (-0.5).sp)
-                    Spacer(Modifier.height(8.dp))
-                    Box(Modifier.clip(RoundedCornerShape(50)).background(heroFg.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                        Text(tr("Gerakan {0}: {1}", month, sg(s.pocketMonthMove)), color = heroFg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Column(Modifier.padding(20.dp)) {
+                        Text(tr("Total semua kantong"), color = heroInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(36.dp))
+                        Text(s.pocketTotal.rp(), color = heroInk, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-1).sp)
+                        Spacer(Modifier.height(2.dp))
+                        Text(tr("Gerakan {0}: {1}", month, sg(s.pocketMonthMove)), color = heroDim, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -254,18 +262,6 @@ fun AssetsScreen(
             }
             items(s.pockets, key = { "pk_${it.p.id}" }) { p -> PocketCard(p = p, month = month, sg = ::sg, onMove = onMove, onIcon = { iconFor = it }) }
             item { AssetActionButton(text = tr("Kantong Baru"), icon = "🐖", onClick = onNew, testTag = "btn_new_pocket") }
-        }
-    }
-}
-
-@Composable
-private fun AssetLegend(label: String, value: Long, color: Color, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-        Spacer(Modifier.width(6.dp))
-        Column {
-            Text(label, color = appTextDim(), fontSize = 11.sp)
-            Text(value.rp(), color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -368,4 +364,15 @@ fun AssetSubtotal(label: String, value: Long, icon: String, detail: String? = nu
 @Composable
 fun AssetEmptyState(icon: String, title: String, subtitle: String) {
     EmptyState(icon = icon, title = title, subtitle = subtitle)
+}
+
+
+/** Isi bagian yang bisa dilipat: membuka/menutup dengan animasi tinggi + pudar. */
+@Composable
+private fun Folding(open: Boolean, content: @Composable () -> Unit) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = open,
+        enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()
+    ) { content() }
 }

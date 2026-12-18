@@ -110,7 +110,7 @@ fun CloudBackupSection(
             confirmFor = null
             confirmPassword = ""
             CloudBackup.restore(context, target)
-                .onSuccess { ok(tr("Restore Berhasil! ☁️"), tr("Dipulihkan: {0} transaksi, {1} rekening, {2} kantong.", it.txCount, it.accountCount, it.pocketCount), "🎉") }
+                .onSuccess { ok(tr("Restore Berhasil!"), tr("Dipulihkan: {0} transaksi, {1} rekening, {2} kantong.", it.txCount, it.accountCount, it.pocketCount), "🎉") }
                 .onFailure { fail(tr("Gagal Memulihkan"), it) }
         }
     }
@@ -212,8 +212,8 @@ fun CloudBackupSection(
 
             Text(
                 if (signedIn) tr("Salinan data disimpan di database DRACK, terhubung ke akun {0}. ", signedInEmail) +
-                    tr("Memulihkan cadangan wajib memasukkan kata sandi akun Anda.")
-                else tr("Masuk atau daftar dengan email di halaman ini. Setelah itu data Anda ") +
+                    tr("Memulihkan cadangan wajib memasukkan kata sandi akun kamu.")
+                else tr("Masuk atau daftar dengan email di halaman ini. Setelah itu data kamu ") +
                     tr("otomatis tersimpan di database dan bisa dicadangkan serta dipulihkan."),
                 color = appTextDim(), fontSize = 12.sp, lineHeight = 17.sp
             )
@@ -225,7 +225,7 @@ fun CloudBackupSection(
                             runOp("backup") {
                                 val b = CloudBackup.backupNow(context)
                                 lastAt = CloudBackup.lastBackupAt(context)
-                                ok(tr("Backup Berhasil! ☁️"), tr("{0} transaksi tersimpan di Cadangan Cloud. {1} cadangan terbaru disimpan.", b.txCount, CloudBackup.KEEP), "💾")
+                                ok(tr("Backup Berhasil!"), tr("{0} transaksi tersimpan di Cadangan Cloud. {1} cadangan terbaru disimpan.", b.txCount, CloudBackup.KEEP), "💾")
                             }
                         },
                         enabled = busy == null,
@@ -359,7 +359,7 @@ fun CloudBackupSection(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         tr("Data dari cadangan {0} akan digabung ke data saat ini (data dengan ID sama ditimpa), ", backupTime(b.createdAt)) +
-                            tr("lalu ikut tersinkron ke akun Anda. Masukkan kata sandi akun {0} untuk melanjutkan.", signedInEmail),
+                            tr("lalu ikut tersinkron ke akun kamu. Masukkan kata sandi akun {0} untuk melanjutkan.", signedInEmail),
                         color = Dim, fontSize = 13.sp
                     )
                     OutlinedTextField(
@@ -371,7 +371,7 @@ fun CloudBackupSection(
                         label = { Text(tr("Kata sandi akun")) },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 15.sp),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 15.sp),
                         modifier = Modifier.fillMaxWidth().testTag("input_restore_password")
                     )
                     confirmError?.let { Text(it, color = appExpenseColor(), fontSize = 12.sp) }
@@ -420,7 +420,7 @@ private fun PasswordField(label: String, value: String, onChange: (String) -> Un
         singleLine = true, label = { Text(label) },
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 15.sp),
+        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 15.sp),
         modifier = Modifier.fillMaxWidth().testTag(tag)
     )
 }

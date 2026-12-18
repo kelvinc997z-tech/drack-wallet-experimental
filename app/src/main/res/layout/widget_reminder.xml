@@ -27,6 +27,7 @@
         android:layout_weight="1"
         android:orientation="vertical">
         <TextView
+            android:fontFamily="@font/plusjakarta_medium"
             android:id="@+id/widget_p_label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -35,6 +36,7 @@
             android:textColor="@color/widget_text3"
             android:textSize="11sp" />
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_p_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -44,6 +46,7 @@
             android:textSize="14sp"
             android:textStyle="bold" />
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_p_when"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -55,6 +58,7 @@
     </LinearLayout>
 
     <TextView
+        android:fontFamily="@font/plusjakarta_bold"
         android:id="@+id/widget_p_amount"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

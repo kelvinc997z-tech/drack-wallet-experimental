@@ -134,7 +134,7 @@ fun CoupleSignInRequired(onLogin: () -> Unit) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            tr("Anda dan pasangan masing-masing masuk dengan akun email DRACK sendiri, lalu terhubung lewat kode undangan."),
+            tr("Kamu dan pasangan masing-masing masuk dengan akun email DRACK sendiri, lalu terhubung lewat kode undangan."),
             color = Dim, fontSize = AppType.body, textAlign = TextAlign.Center, lineHeight = 20.sp
         )
         Spacer(Modifier.height(24.dp))
@@ -245,12 +245,12 @@ fun CouplePairingScreen(
                         modifier = Modifier.fillMaxWidth().testTag("input_couple_name")
                     )
                     NicknameField(myName, { myName = it; error = null }, onDone = { focus.clearFocus() })
-                    FormLabel(tr("Peran Anda"))
+                    FormLabel(tr("Peran kamu"))
                     RoleChips(selected = createRole, onSelect = { createRole = it })
                 } else {
                     InviteCodeField(value = inviteInput, onValueChange = { inviteInput = it; error = null })
                     NicknameField(myName, { myName = it; error = null }, onDone = { focus.clearFocus() })
-                    FormLabel(tr("Peran Anda"))
+                    FormLabel(tr("Peran kamu"))
                     RoleChips(selected = joinRole, onSelect = { joinRole = it })
                 }
 
@@ -263,7 +263,7 @@ fun CouplePairingScreen(
                         focus.clearFocus()
                         error = null
                         if (myName.isBlank()) {
-                            error = tr("Isi nama panggilan Anda.")
+                            error = tr("Isi nama panggilan kamu.")
                         } else if (mode == 0) {
                             onCreateSpace(myName, createRole, coupleName.ifBlank { tr("Rumah Tangga Kita") }) { error = it }
                         } else if (CoupleRepository.parseInviteCode(inviteInput) == null) {
@@ -280,7 +280,7 @@ fun CouplePairingScreen(
         }
 
         Text(
-            tr("Satu ruang hanya untuk 2 akun: Anda dan pasangan."),
+            tr("Satu ruang hanya untuk 2 akun: kamu dan pasangan."),
             color = Dim, fontSize = AppType.label, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )
@@ -311,7 +311,7 @@ fun JoinWithCodeDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    tr("Ruang Anda yang sekarang belum punya pasangan dan akan dihapus beserta catatannya."),
+                    tr("Ruang kamu yang sekarang belum punya pasangan dan akan dihapus beserta catatannya."),
                     color = appTextDim(), fontSize = 13.sp, lineHeight = 18.sp
                 )
                 InviteCodeField(value = inviteInput, onValueChange = { inviteInput = it; error = null })
@@ -326,7 +326,7 @@ fun JoinWithCodeDialog(
                 loading = busy,
                 onClick = {
                     error = when {
-                        myName.isBlank() -> tr("Isi nama panggilan Anda.")
+                        myName.isBlank() -> tr("Isi nama panggilan kamu.")
                         CoupleRepository.parseInviteCode(inviteInput) == null -> tr("Kode tidak valid. Bentuknya DW- lalu 8 huruf/angka, contoh DW-AB12CD34.")
                         else -> null
                     }
@@ -383,7 +383,7 @@ private fun NicknameField(value: String, onValueChange: (String) -> Unit, onDone
     OutlinedTextField(
         value = value,
         onValueChange = { onValueChange(it.take(40)) },
-        label = { Text(tr("Nama panggilan Anda")) },
+        label = { Text(tr("Nama panggilan kamu")) },
         singleLine = true,
         colors = appFieldColors(),
         shape = AppFieldShape,

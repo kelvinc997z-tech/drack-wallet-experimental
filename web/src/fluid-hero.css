@@ -155,3 +155,26 @@
   .fs-sub, .fs .fs-sub { max-width:calc(var(--u)*52); margin-top:calc(var(--u)*1); }
   .fs-form-wrap { margin-top:calc(var(--u)*1.75); }
 }
+
+/* Drako terbang mondar-mandir di hero (render 3D yang sama dengan aplikasi) */
+.ah-drako { position:absolute; left:0; top:15%; width:224px; height:92px; z-index:1; pointer-events:none; animation:ah-drako-x 34s linear -5s infinite; will-change:transform; }
+.ah-drako > span { display:block; width:100%; height:100%; background:url(/drako-fly.webp) 0 0 / 1344px 552px no-repeat; animation:ah-drako-f 1.5s steps(1, end) infinite, ah-drako-y 5s ease-in-out infinite; filter:drop-shadow(0 10px 14px rgba(0,0,0,.28)); }
+@keyframes ah-drako-x {
+  0% { transform:translateX(-260px) scaleX(1); }
+  48% { transform:translateX(calc(100vw + 40px)) scaleX(1); }
+  50% { transform:translateX(calc(100vw + 40px)) scaleX(-1); }
+  98% { transform:translateX(-260px) scaleX(-1); }
+  100% { transform:translateX(-260px) scaleX(1); }
+}
+@keyframes ah-drako-y { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-14px); } }
+@keyframes ah-drako-f {
+  0% { background-position:0 0 } 2.78% { background-position:-224px 0 } 5.56% { background-position:-448px 0 } 8.33% { background-position:-672px 0 } 11.11% { background-position:-896px 0 } 13.89% { background-position:-1120px 0 }
+  16.67% { background-position:0 -92px } 19.44% { background-position:-224px -92px } 22.22% { background-position:-448px -92px } 25% { background-position:-672px -92px } 27.78% { background-position:-896px -92px } 30.56% { background-position:-1120px -92px }
+  33.33% { background-position:0 -184px } 36.11% { background-position:-224px -184px } 38.89% { background-position:-448px -184px } 41.67% { background-position:-672px -184px } 44.44% { background-position:-896px -184px } 47.22% { background-position:-1120px -184px }
+  50% { background-position:0 -276px } 52.78% { background-position:-224px -276px } 55.56% { background-position:-448px -276px } 58.33% { background-position:-672px -276px } 61.11% { background-position:-896px -276px } 63.89% { background-position:-1120px -276px }
+  66.67% { background-position:0 -368px } 69.44% { background-position:-224px -368px } 72.22% { background-position:-448px -368px } 75% { background-position:-672px -368px } 77.78% { background-position:-896px -368px } 80.56% { background-position:-1120px -368px }
+  83.33% { background-position:0 -460px } 86.11% { background-position:-224px -460px } 88.89% { background-position:-448px -460px } 91.67% { background-position:-672px -460px } 94.44% { background-position:-896px -460px } 97.22% { background-position:-1120px -460px }
+}
+@media (max-width:640px) { .ah-drako { width:150px; height:62px; top:12%; } .ah-drako > span { background-size:900px 372px; animation:ah-drako-fm 1.5s steps(1, end) infinite, ah-drako-y 5s ease-in-out infinite; } }
+@media (prefers-reduced-motion:reduce) { .ah-drako { animation:none; transform:translateX(12vw); } .ah-drako > span { animation:none; } }
+@keyframes ah-drako-fm { 0.00% { background-position:0px 0px } 2.78% { background-position:-150px 0px } 5.56% { background-position:-300px 0px } 8.33% { background-position:-450px 0px } 11.11% { background-position:-600px 0px } 13.89% { background-position:-750px 0px } 16.67% { background-position:0px -62px } 19.44% { background-position:-150px -62px } 22.22% { background-position:-300px -62px } 25.00% { background-position:-450px -62px } 27.78% { background-position:-600px -62px } 30.56% { background-position:-750px -62px } 33.33% { background-position:0px -124px } 36.11% { background-position:-150px -124px } 38.89% { background-position:-300px -124px } 41.67% { background-position:-450px -124px } 44.44% { background-position:-600px -124px } 47.22% { background-position:-750px -124px } 50.00% { background-position:0px -186px } 52.78% { background-position:-150px -186px } 55.56% { background-position:-300px -186px } 58.33% { background-position:-450px -186px } 61.11% { background-position:-600px -186px } 63.89% { background-position:-750px -186px } 66.67% { background-position:0px -248px } 69.44% { background-position:-150px -248px } 72.22% { background-position:-300px -248px } 75.00% { background-position:-450px -248px } 77.78% { background-position:-600px -248px } 80.56% { background-position:-750px -248px } 83.33% { background-position:0px -310px } 86.11% { background-position:-150px -310px } 88.89% { background-position:-300px -310px } 91.67% { background-position:-450px -310px } 94.44% { background-position:-600px -310px } 97.22% { background-position:-750px -310px } }

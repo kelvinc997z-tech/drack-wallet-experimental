@@ -57,7 +57,7 @@ fun buildCustomTheme(accent: Color, bg: Color): ThemeDef {
     val ink = if (dark) Color(0xFFF2F4F8) else Color(0xFF14181F)
     val card = if (dark) androidx.compose.ui.graphics.lerp(bg, Color.White, 0.08f) else androidx.compose.ui.graphics.lerp(bg, Color.White, 0.75f)
     val ctaInk = if (accent.luminance() > 0.5f) Color(0xFF111111) else Color.White
-    return ThemeDef(CUSTOM_THEME_ID, "Tema Kustom", "Kustom", dark, false, null, null, null,
+    return ThemeDef(CUSTOM_THEME_ID, "Kustom", "Kustom", dark, false, null, null, null,
         bg, card, ink, androidx.compose.ui.graphics.lerp(ink, bg, 0.45f), accent, accent, accent, ctaInk)
 }
 

@@ -114,19 +114,13 @@ internal fun CoupleWalletDetailSheet(
                 }
             }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle(tr("Riwayat Transaksi"), scrim = false)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AppChip(text = tr("Bulan Ini"), selected = !allTime) { allTime = false }
-                    AppChip(text = tr("Semua Database"), selected = allTime) { allTime = true }
-                }
-            }
+            com.example.moneymanager.HistoryHeader(tr("Riwayat"), allTime = allTime) { allTime = it }
 
             if (shown.isEmpty()) {
                 EmptyState(
                     icon = "🧾",
                     title = if (allTime) tr("Belum ada transaksi bersama di rekening ini")
-                            else tr("Belum ada transaksi di bulan ini. Ketuk 'Semua Database' untuk melihat riwayat lengkap.")
+                            else tr("Belum ada transaksi di bulan ini. Pilih 'Semua waktu' di kanan atas untuk melihat riwayat lengkap.")
                 )
             } else {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -12,7 +12,7 @@ data class CardStats(val weekOut: Long, val spark: List<Long>)
 /** Logika tampilan "tumpukan kartu" rekening. Sama dengan web/src/data/accountCards.ts. */
 object AccountCards {
     /** Permukaan kartu: gelap DRACK (sama dengan DialogSurface malam), di tema terang maupun gelap (gaya dua nada). */
-    const val CARD_BASE = 0xFF161B24
+    const val CARD_BASE = 0xFF1A1F1C
     /** Kekuatan aksen di bagian atas kartu: kartu terbuka lebih terang, strip lebih redup. */
     const val ACCENT_OPEN = 0.45f
     const val ACCENT_STRIP = 0.28f

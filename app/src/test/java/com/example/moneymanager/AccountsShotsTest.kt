@@ -20,6 +20,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import org.robolectric.shadows.ShadowDialog
 import androidx.compose.ui.test.performTouchInput
@@ -65,14 +67,24 @@ class AccountsShotsTest {
         "s:SPY" to Quote(9_820_000.0, 0.45, "USD", 601.0), "s:BBCA.JK" to Quote(9_875.0, -0.5, "IDR", 9_875.0)
     )
 
-    private fun render(dark: Boolean, list: List<Pair<AccountEntity, Long>> = accs, holdings: List<HoldingEntity> = emptyList()) {
+    private fun render(
+        dark: Boolean,
+        list: List<Pair<AccountEntity, Long>> = accs,
+        holdings: List<HoldingEntity> = emptyList(),
+        pockets: List<PocketUi> = emptyList()
+    ) {
         I18n.set(app, I18n.Lang.ID)
         ThemeState.isDark = dark
         val dao = AppDb.build(app).dao()
         kotlinx.coroutines.runBlocking { dao.clearHoldings(); dao.insertHoldings(holdings) }
         val vm = MainViewModel(app)
         val total = list.sumOf { it.second }
-        val s = UiState(accounts = list, accountTotal = total, wealth = total)
+        val pocketTotal = pockets.sumOf { it.balance }
+        val s = UiState(
+            accounts = list, accountTotal = total, wealth = total + pocketTotal,
+            pockets = pockets, pocketTotal = pocketTotal, pocketAllTime = pocketTotal,
+            pocketMonthMove = pockets.sumOf { it.monthMove }
+        )
         rule.setContent {
             CompositionLocalProvider(LocalIsDark provides dark, LocalSamplePrices provides sample) {
                 MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = BankBlue, background = BankBg, surface = BankSurface) else lightColorScheme()) {
@@ -118,6 +130,44 @@ class AccountsShotsTest {
             // Dialog tambah rekening tidak difoto: OutlinedTextField berlabel di AlertDialog tak pernah idle di Robolectric.
         } finally { ThemeState.isDark = true }
     }
+
+    private fun pocketShots(dark: Boolean, customTheme: String = "") {
+        val variant = if (customTheme.isNotEmpty()) customTheme else if (dark) "gelap" else "terang"
+        val pockets = listOf(
+            PocketUi(PocketEntity(id = 101, name = "Dana Darurat", goal = 10_000_000, color = 0xFF23956C), 6_500_000, 750_000, 6_500_000),
+            PocketUi(PocketEntity(id = 102, name = "Liburan", goal = 5_000_000, color = 0xFF7158BC), 2_250_000, 500_000, 2_250_000)
+        )
+        try {
+            ThemeState.customId = customTheme
+            render(dark, pockets = pockets)
+            if (customTheme.isNotEmpty()) {
+                check(ThemeState.theme?.id == customTheme)
+                rule.onNodeWithTag("section_toggle_rekening").assertIsDisplayed()
+                rule.onNodeWithTag("account_card_1").assertIsDisplayed()
+                save(rule.activity.window.decorView, "rekening-$variant")
+                rule.onNodeWithTag("section_toggle_rekening").performClick()
+                rule.onNodeWithTag("account_card_1").assertDoesNotExist()
+                rule.onNodeWithText("Investasi (2)").performClick()
+                rule.onNodeWithTag("assets_screen").performScrollToNode(hasTestTag("section_toggle_investasi"))
+                rule.onNodeWithTag("section_toggle_investasi").assertExists()
+                rule.onNodeWithTag("assets_screen").performScrollToIndex(0)
+            }
+            rule.onNodeWithText("Kantong (2)").performClick()
+            rule.onNodeWithTag("pocket_total_card").assertIsDisplayed()
+            save(rule.activity.window.decorView, "kantong-$variant")
+            rule.onNodeWithTag("assets_screen").performScrollToIndex(7)
+            rule.onNodeWithTag("pocket_card_102").assertIsDisplayed()
+            save(rule.activity.window.decorView, "kantong-rincian-$variant")
+        } finally {
+            AppPrefs.setCollapsed("rekening", false)
+            ThemeState.customId = ""
+            ThemeState.isDark = true
+        }
+    }
+
+    @Test fun pocketLight() = pocketShots(false)
+    @Test fun pocketDark() = pocketShots(true)
+    @Test fun assetsLayoutWithCustomTheme() = pocketShots(true, customTheme = "titik")
 
     @Test fun tabsDark() = tabs(true)
     @Test fun tabsLight() = tabs(false)

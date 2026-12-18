@@ -322,7 +322,7 @@ fun CreditCardSheetBody(
                 Text(card.account.name, color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text(tr("Ubah kartu"), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onEdit() }.padding(6.dp))
             }
-            Text(u.used.rp(), color = appExpenseColor(), fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = dotFont(), modifier = Modifier.testTag("credit_sheet_used"))
+            Text(u.used.rp(), color = appExpenseColor(), fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = displayFont(), modifier = Modifier.testTag("credit_sheet_used"))
             Text(tr("Utang kartu saat ini"), color = appTextDim(), fontSize = 12.sp)
             if (u.limit > 0) {
                 CreditBar(u.fraction, u.over)

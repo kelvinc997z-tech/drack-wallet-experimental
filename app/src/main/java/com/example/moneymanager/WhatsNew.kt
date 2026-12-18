@@ -316,6 +316,33 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     71 to ("1.1.68" to listOf(
         "Tombol terang dan gelap kini beranimasi gerhana: matahari tertutup, bercincin emas sesaat, lalu berubah jadi bulan sabit.",
     )),
+    72 to ("1.1.69" to listOf(
+        "Tampilan baru Bersih: huruf Plus Jakarta Sans, palet Netral, pilihan Mint Mentega dan Material You (Android 12+), serta efek kaca yang bisa dimatikan.",
+        "Pengaturan kini dikelompokkan per kategori, Beranda lebih ringkas, dan mode ringan otomatis untuk HP yang lebih lambat.",
+        "Streak kini ditemani Drako: mulai dari telur, retak, menetas, lalu tumbuh jadi naga muda dan naga dewasa selama kamu rutin mencatat. Ketuk Drako di kartu saldo untuk melihat kalender minggu ini.",
+        "Perayaan setiap kali transaksi pertama hari itu tercatat, dan pembeku otomatis: satu hari bolong per minggu tidak memutus streak.",
+    )),
+    73 to ("1.1.70" to listOf(
+        "Tampilan baru Rekening, Kantong, dan Akun investasi sekarang tersedia di semua tema, dengan warna mengikuti tema yang kamu pilih.",
+    )),
+    74 to ("1.1.71" to listOf(
+        "Judul riwayat di detail rekening bersama lebih ringkas.",
+        "Aplikasi Android dan widget memakai huruf Bitcount Single.",
+        "Titik Matriks menjadi satu tema. Ganti mode terang atau gelap lewat saklar di Beranda.",
+        "Perpindahan Pribadi dan Pasangan lebih halus. Widget mengikuti warna, tema, dan mode aplikasi.",
+    )),
+    75 to ("1.1.72" to listOf(
+        "Pengingat streak: notifikasi pukul 19.30 bila hari ini belum ada transaksi (Pengaturan > Beranda).",
+        "Ganti terang atau gelap kini terbuka melingkar dari tombolnya, tanpa kedip.",
+        "Layar masuk disambut Drako: menutup mata saat kata sandi diketik dan bersorak saat masuk.",
+    )),
+    76 to ("1.1.73" to listOf(
+        "Huruf kembali ke Plus Jakarta Sans di seluruh aplikasi, widget, dan laporan PDF.",
+        "Tema Titik Matriks memakai huruf titik Doto.",
+    )),
+    77 to ("1.1.74" to listOf(
+        "Pindah Pribadi ke Pasangan beranimasi baru: kenop memanjang jadi kapsul berikon dua orang, lalu mendarat di sisi tujuan. Berlaku di semua tema.",
+    )),
 )
 
 private const val PREFS = "drack_update"

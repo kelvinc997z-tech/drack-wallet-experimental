@@ -205,7 +205,7 @@ fun AnimatedRp(
     prefix: String = "",
     suffix: String = "",
     upIsGood: Boolean = true,
-    fontFamily: androidx.compose.ui.text.font.FontFamily? = dotFont()
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = displayFont()
 ) {
     val reduce = rememberReduceMotion()
     val shown = rememberCountUp(value, once)

@@ -9,10 +9,13 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,6 +47,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         CloudBackupWorker.sync(applicationContext, CloudBackup.autoEnabled(applicationContext))
+        StreakReminder.init(applicationContext)
 
         // Lock window display to stable 60Hz and hardware acceleration for zero-jank scrolling
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
@@ -58,10 +62,13 @@ class MainActivity : FragmentActivity() {
         if (com.example.security.BiometricAuthManager.isBiometricLockEnabled(this) || com.example.security.AppPinManager.isSet(this)) {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
-        ThemeState.init(this)
+        ThemeState.init(this) // juga memuat warna wallpaper untuk Material You
         // Tautan undangan Ruang Pasangan (drack.site/join?code=...); tidak diproses ulang saat Activity dibuat ulang
         if (savedInstanceState == null) CoupleInviteLink.handle(intent)
         setContent {
+            // Kecepatan refresh layar dari Pengaturan > Tampilan > Kecepatan layar (diterapkan ulang saat diganti)
+            val refresh = AppPrefs.refreshRate
+            androidx.compose.runtime.LaunchedEffect(refresh) { RefreshRate.apply(this@MainActivity, refresh) }
             DrackWalletApp()
         }
     }
@@ -100,20 +107,22 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
             surfaceVariant = c.ink.copy(alpha = 0.06f).compositeOver(c.card), onSurfaceVariant = c.dim, outline = c.ink.copy(alpha = 0.2f)
         )
     } else if (isDark) {
+        // Embun gelap: grafit sage, permukaan grafit, tombol gading
         darkColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Sky, secondaryContainer = Color(0xFF241F3A), onSecondaryContainer = Color.White,
-            tertiary = Mint, background = BankBg, onBackground = Color.White,
-            surface = BankSurface, onSurface = Color.White,
-            surfaceVariant = Color(0xFF1C222D), onSurfaceVariant = Dim, outline = Color(0xFF3A4352)
+            secondary = Sky, secondaryContainer = Color(0xFF1F2A24), onSecondaryContainer = Fresh.DarkInk,
+            tertiary = Mint, background = BankBg, onBackground = Fresh.DarkInk,
+            surface = BankSurface, onSurface = Fresh.DarkInk,
+            surfaceVariant = Color(0xFF212622), onSurfaceVariant = Dim, outline = Color(0xFF2E3430)
         )
     } else {
+        // Embun terang: latar sage kalem, kartu kaca putih, tombol tinta berteks putih
         lightColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Color(0xFF6D4AE8), secondaryContainer = Color(0xFFECE6FC), onSecondaryContainer = Color(0xFF4C2FB0),
-            tertiary = Color(0xFF059669), background = Color(0xFFF8FAFC), onBackground = Color(0xFF0F172A),
-            surface = Color.White, onSurface = Color(0xFF0F172A),
-            surfaceVariant = Color(0xFFF1F5F9), onSurfaceVariant = Color(0xFF475569), outline = Color(0xFFCBD5E1)
+            secondary = Fresh.LightAccent, secondaryContainer = Color(0xFFE3ECE5), onSecondaryContainer = Color(0xFF22382B),
+            tertiary = Color(0xFF0E7A4F), background = Fresh.LightBg, onBackground = Fresh.LightInk,
+            surface = Fresh.LightSurface, onSurface = Fresh.LightInk,
+            surfaceVariant = Fresh.LightSubtle, onSurfaceVariant = Fresh.LightDim, outline = Fresh.LightOutline
         )
     }
 
@@ -123,7 +132,7 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
         if (currency != "IDR") runCatching { Holdings.fetch(context, listOf("fx:$currency")) }.onSuccess { (q, at) -> AppPrefs.saveFx(q, at) }
     }
     CompositionLocalProvider(LocalIsDark provides isDark) {
-        MaterialTheme(colorScheme = colorScheme) {
+        MaterialTheme(colorScheme = colorScheme, typography = FreshTypography) {
           // Status DRACK Pro mengikuti akun yang masuk; dialog upgrade untuk seluruh aplikasi
           val proUser by vm.user.collectAsState()
           LaunchedEffect(proUser?.uid) { Pro.load(context, proUser?.uid) }
@@ -286,6 +295,11 @@ fun AppRoot(
     // 0: Beranda, 1: Mutasi, 2: Analisis (Visualisasi & AI Gemini), 3: Kantong, 4: Catat Transaksi, 5: Akun, 6: Pengingat,
     // 7: Ruang Pasangan, 8: Daftar, 9: DeFi, 10: Utang & Piutang
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val spaceDuration = if (reduceMotion) 0 else (TabHost.ENTER_MS * AppPrefs.animScale).toInt()
+    val spacePosition = animateFloatAsState(
+        if (tab == 7 && Pro.isPro) 1f else 0f,
+        tween(spaceDuration, easing = EaseInOutMove), label = "spacePosition"
+    )
     // Riwayat layar: tombol Back kembali ke layar SEBELUMNYA (bukan langsung ke Beranda). Beranda = akar.
     var tabHistory by rememberSaveable { mutableStateOf("") }
     fun go(t: Int) {
@@ -389,14 +403,13 @@ fun AppRoot(
         } else {
             Box(Modifier.fillMaxSize().statusBarsPadding()) {
               CompositionLocalProvider(LocalHazeState provides (if (useBlur) hazeState else null)) {
-                AnimatedContent(
-                    targetState = tab,
-                    modifier = Modifier.fillMaxSize().layerBackdrop(navBackdrop).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
-                    transitionSpec = {
-                        if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
-                        else { val k = AppPrefs.animScale; (fadeIn(tween((240 * k).toInt())) + slideInVertically(tween((280 * k).toInt())) { it / 24 }) togetherWith fadeOut(tween((120 * k).toInt())) }
-                    },
-                    label = "tabTransition"
+                // Pindah layar: layar utama tetap hidup, transisi hanya pudar di tahap gambar (lihat TabHost.kt)
+                TabHostContent(
+                    current = tab,
+                    reduceMotion = reduceMotion,
+                    prewarm = !Perf.lite && !isAppLocked,
+                    // Mode ringan: layar tidak direkam untuk blur bilah bawah (menghemat satu salinan layar per frame)
+                    modifier = Modifier.fillMaxSize().then(if (Perf.lite) Modifier else Modifier.layerBackdrop(navBackdrop)).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier)
                 ) { currentTab ->
                     when (currentTab) {
                         0 -> HomeScreen(
@@ -408,6 +421,7 @@ fun AppRoot(
                             onNavigateToAnalytics = { go(2) },
                             onNavigateToReminders = { go(6) },
                             onNavigateToCoupleSpace = { go(7) },
+                            spacePosition = spacePosition,
                             onNavigateToMutasi = { go(1) },
                             onNavigateToAssets = { go(3) },
                             onNavigateToDebts = { go(10) },
@@ -470,7 +484,8 @@ fun AppRoot(
                             onLogin = { go(5) },
                             onToggleTheme = handleToggleTheme,
                             onOpenReminders = { go(6) },
-                            onOpenProfile = { go(5) }
+                            onOpenProfile = { go(5) },
+                            spacePosition = spacePosition
                         ) else ProLockedScreen("Ruang Pasangan")
                         10 -> DebtScreen(
                             s = s,
@@ -504,12 +519,18 @@ fun AppRoot(
                     // Catat Transaksi punya tombol angka sendiri di bawah, jadi bilah navigasi disembunyikan
                     if (tab != 4) {
                     // Ruang Pasangan punya bilah bawah sendiri; Pribadi mengembalikan bilah biasa
-                    if (tab == 7) com.example.ui.screens.CoupleBottomBar(
+                    if (tab == 7 && AppPrefs.glassFx) CoupleGlassNav(
+                        menuOpen = navMenuOpen,
+                        onMenuClick = { quickBarOpen = false; navMenuOpen = !navMenuOpen },
+                        onTabPicked = { quickBarOpen = false; navMenuOpen = false },
+                        backdrop = navBackdrop,
+                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                    ) else if (tab == 7) com.example.ui.screens.CoupleBottomBar(
                         menuOpen = navMenuOpen,
                         onMenuClick = { quickBarOpen = false; navMenuOpen = !navMenuOpen },
                         onTabPicked = { quickBarOpen = false; navMenuOpen = false },
                         modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                    ) else if (AppPrefs.navGlass) LiquidGlassNav(
+                    ) else if (AppPrefs.glassFx) LiquidGlassNav(
                         currentTab = tab,
                         onTabSelected = { quickBarOpen = false; navMenuOpen = false; go(it) },
                         menuOpen = navMenuOpen,
@@ -540,6 +561,9 @@ fun AppRoot(
         GooseyDropHost(modifier = Modifier.align(Alignment.TopCenter))
         // Pulau pencatat otomatis dari notifikasi bank/e-wallet (desain "One island, every state")
         CaptureIslandHost(modifier = Modifier.align(Alignment.TopCenter))
+        StreakCelebrationHost(vm)
+        // Pergantian terang/gelap: tema lama terbuka melingkar dari tombol
+        ThemeFadeOverlay()
     }
 
     UpdatePrompt()
@@ -561,7 +585,6 @@ fun AppRoot(
                     balance = sh.balance,
                     s = s,
                     vm = vm,
-                    onEditAccount = { sheet = Sheet.ManageAccounts },
                     onDone = { sheet = null }
                 )
             }

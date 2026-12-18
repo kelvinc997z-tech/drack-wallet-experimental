@@ -42,6 +42,7 @@ export function AdaptiveHero({ dark, onToggleTheme }: { dark: boolean; onToggleT
       <canvas ref={canvas} className="ah-sky" aria-hidden="true" />
       <div className="ah-shade" aria-hidden="true" />
       <div className="ah-veil" aria-hidden="true" />
+      <div className="ah-drako" aria-hidden="true"><span /></div>
 
       <header className="fs-nav fs-rv" style={{ transitionDelay: '150ms' }}>
         <a className="fs-brand" href="/"><img src="/logo.png" alt="" width={28} height={28} />{tr('DRACK Wallet')}</a>

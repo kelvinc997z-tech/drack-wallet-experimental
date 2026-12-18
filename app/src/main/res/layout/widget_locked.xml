@@ -9,12 +9,14 @@
     android:orientation="vertical"
     android:padding="14dp">
     <TextView
+        android:fontFamily="@font/plusjakarta_medium"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:importantForAccessibility="no"
         android:text="⭐"
         android:textSize="24sp" />
     <TextView
+        android:fontFamily="@font/plusjakarta_bold"
         android:id="@+id/widget_lock_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -25,6 +27,7 @@
         android:textSize="15sp"
         android:textStyle="bold" />
     <TextView
+        android:fontFamily="@font/plusjakarta_medium"
         android:id="@+id/widget_lock_sub"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

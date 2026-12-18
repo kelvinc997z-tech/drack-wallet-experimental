@@ -230,7 +230,7 @@ fun ExpenseTrendLineChart(
                 val stepX = w / (n - 1)
 
                 // Kisi & label sumbu Y
-                val labelStyle = TextStyle(color = dim, fontSize = 9.sp)
+                val labelStyle = TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = dim, fontSize = 9.sp)
                 listOf(0f, 0.5f, 1f).forEach { f ->
                     val v = safeMax / 1.12f * f
                     val y = yOf(v)
@@ -271,7 +271,7 @@ fun ExpenseTrendLineChart(
                 if (avgPerDay > 0) {
                     val ay = yOf(avgPerDay.toFloat())
                     drawLine(Amber.copy(alpha = 0.55f), Offset(0f, ay), Offset(w * reveal.value, ay), 1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
-                    val t = textMeasurer.measure("rata-rata", TextStyle(color = Amber, fontSize = 9.sp, fontWeight = FontWeight.Bold))
+                    val t = textMeasurer.measure("rata-rata", TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Amber, fontSize = 9.sp, fontWeight = FontWeight.Bold))
                     if (reveal.value > 0.95f) drawText(t, topLeft = Offset(4.dp.toPx(), ay - t.size.height - 2.dp.toPx()))
                 }
 
@@ -301,8 +301,8 @@ fun ExpenseTrendLineChart(
                     drawCircle(surface, 6.dp.toPx(), p)
                     drawCircle(if (d.amount > 0) Coral else Mint, 4.dp.toPx(), p)
 
-                    val l1 = textMeasurer.measure(d.fullDateLabel, TextStyle(color = dim, fontSize = 9.sp))
-                    val l2 = textMeasurer.measure(d.amount.rp(), TextStyle(color = if (d.amount > 0) Coral else Mint, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                    val l1 = textMeasurer.measure(d.fullDateLabel, TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = dim, fontSize = 9.sp))
+                    val l2 = textMeasurer.measure(d.amount.rp(), TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = if (d.amount > 0) Coral else Mint, fontSize = 12.sp, fontWeight = FontWeight.Bold))
                     val padH = 8.dp.toPx(); val padV = 5.dp.toPx()
                     val bw = max(l1.size.width, l2.size.width) + padH * 2
                     val bh = l1.size.height + l2.size.height + padV * 2

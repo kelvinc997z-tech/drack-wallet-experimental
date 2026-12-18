@@ -83,6 +83,14 @@ data class UiState(
     val cardStats: Map<Long, CardStats> = emptyMap()
 )
 
+/**
+ * Dispatcher untuk hitungan berat atas seluruh data (saldo, tren, deteksi rutin), supaya tidak jalan di
+ * jalur tampilan. Tes boleh menggantinya agar hasil langsung tersedia.
+ */
+internal object Compute {
+    @Volatile var dispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Default
+}
+
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val appDb = AppDb.build(app)
     private val dao = appDb.dao()
@@ -99,6 +107,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _hide.value = v
         prefs.edit().putBoolean("hide_balance", v).apply()
     }
+
+    /**
+     * Satu aliran tabel transaksi untuk semua pemakai di ViewModel (saldo, widget, daftar, tren, deteksi rutin).
+     * Sebelumnya tiap pemakai membuka query SELECT * sendiri, jadi satu perubahan memicu beberapa kali baca penuh.
+     */
+    private val txsShared: SharedFlow<List<TxEntity>> = dao.txs()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
 
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
@@ -126,7 +141,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Perbarui widget layar utama setiap data berubah (dijeda sebentar agar tidak berulang-ulang)
         viewModelScope.launch {
-            combine(listOf(dao.accounts(), dao.pockets(), dao.txs(), _hide, dao.spendLimits(), dao.remindersAll(), dao.categories(), dao.holdings())) { Unit }.collectLatest {
+            combine(listOf(dao.accounts(), dao.pockets(), txsShared, _hide, dao.spendLimits(), dao.remindersAll(), dao.categories(), dao.holdings())) { Unit }.collectLatest {
                 kotlinx.coroutines.delay(1_500)
                 DrackWidget.updateAll(getApplication())
             }
@@ -135,7 +150,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     val state: StateFlow<UiState> = combine(
-        dao.accounts(), dao.pockets(), dao.txs(), offset, allTime
+        dao.accounts(), dao.pockets(), txsShared, offset, allTime
     ) { accs, pks, txs, off, all ->
         val ym = YearMonth.now().plusMonths(off.toLong())
         val start = ym.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -168,7 +183,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             recent = txs.take(5),
             cardStats = accBalAll.associate { (a, bal) -> a.id to AccountCards.stats(a.id, bal, txs, System.currentTimeMillis(), zone) }
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState())
+    }.flowOn(Compute.dispatcher) // hitungan seluruh transaksi di luar jalur tampilan
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState())
 
     // Akun (Supabase Auth)
     private val _user = MutableStateFlow(Supa.currentUser())
@@ -366,7 +382,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun resetToCurrentMonth() { offset.value = 0 }
     fun setAllTime(b: Boolean) { allTime.value = b }
 
-    val allTransactions: StateFlow<List<TxEntity>> = dao.txs()
+    val allTransactions: StateFlow<List<TxEntity>> = txsShared
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Semua penulisan divalidasi di sini (sumber kebenaran) dan diserialkan dengan writeLock.
@@ -442,8 +458,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         writeLock.withLock { dao.deleteByIds(listOf(txId)) }
     }
 
-    /** Streak pencatatan: hari berturut-turut yang ada transaksinya. */
-    val streak: StateFlow<Streak> = dao.txDates().map { computeStreak(it) }
+    /** Aliran streak pencatatan dari database, tanpa nilai awal untuk deteksi transaksi pertama. */
+    val streakUpdates: Flow<Streak> = dao.txDates().map { computeStreak(it) }
+    val streak: StateFlow<Streak> = streakUpdates
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Streak(0, 0, false))
 
     // Spend Limit Management (Batas Pengeluaran Bulanan)
@@ -1465,7 +1482,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val ym = st.month
         val from = ym.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
         val to = ym.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val month = dao.txs().first().filter { !it.isTransfer && it.date in from until to }
+        val month = dao.txsOnce().filter { !it.isTransfer && it.date in from until to }
         val income = month.filter { it.type == TxType.IN }.sumOf { it.amount }
         val expenseTx = month.filter { it.type == TxType.OUT }
         val expense = expenseTx.sumOf { it.amount }
@@ -1549,7 +1566,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val limits = dao.spendLimits().first()
         val budget = limits.firstOrNull { it.categoryId == null && (it.periodMonth.isBlank() || it.periodMonth == ym.toString()) }?.monthlyLimit
         val input = KleponInput.build(
-            txs = dao.txs().first(), ym = ym, zone = zone, today = LocalDate.now(zone),
+            txs = dao.txsOnce(), ym = ym, zone = zone, today = LocalDate.now(zone),
             categoryName = { categoryOf(it).name }, subs = dao.subcategoriesAll().first(),
             debts = dao.debts().first(), entries = dao.debtEntries().first(),
             accountsTotal = st.accountTotal, pockets = st.pockets.map { Triple(it.p.name, it.available, it.p.goal) },
@@ -1681,8 +1698,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Analyzes historical stored transactions to automatically identify recurring payments
-    val suggestedRecurring: StateFlow<List<SuggestedRecurringExpense>> = dao.txs()
+    val suggestedRecurring: StateFlow<List<SuggestedRecurringExpense>> = txsShared
         .map { Ledger.detectRecurring(it, zone) }
+        .flowOn(Compute.dispatcher)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     data class DailyExpenseTrend(
@@ -1695,7 +1713,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     )
 
     // Expense trend over the last 30 days for D3/Recharts-style visualization
-    val expenseTrend30Days: StateFlow<List<DailyExpenseTrend>> = dao.txs()
+    val expenseTrend30Days: StateFlow<List<DailyExpenseTrend>> = txsShared
         .map { allTxs ->
             val today = LocalDate.now(zone)
             val expenses = allTxs.filter { it.type == TxType.OUT && !it.isTransfer }
@@ -1715,7 +1733,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     isToday = daysAgo == 0
                 )
             }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        }.flowOn(Compute.dispatcher)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun addReminder(context: Context, reminder: PaymentReminderEntity) = viewModelScope.launch {
         if (dao.remindersOnce().size >= Pro.FREE_REMINDERS && !Pro.allow("Lebih dari 3 pengingat")) return@launch

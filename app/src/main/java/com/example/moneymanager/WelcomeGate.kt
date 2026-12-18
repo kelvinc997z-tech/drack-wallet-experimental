@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -177,7 +178,21 @@ fun SignInScreen(vm: MainViewModel, onBack: () -> Unit, onSignUp: () -> Unit) {
                 onClick = onBack,
                 modifier = Modifier.padding(top = 12.dp).size(44.dp).clip(CircleShape).background(ink.copy(alpha = 0.08f)).testTag("signin_back")
             ) { Icon(Icons.Default.ArrowBack, contentDescription = tr("Kembali"), tint = ink) }
-            Spacer(Modifier.weight(1f))
+            // Drako menyambut; menutup mata saat kata sandi diketik, bersorak saat sedang masuk
+            var pwFocused by remember { mutableStateOf(false) }
+            val drakoMood = when {
+                loading -> DrakoMood.CHEER
+                pwFocused && !visible -> DrakoMood.SHY
+                else -> DrakoMood.IDLE
+            }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                DrakoMascot(
+                    drakoMood,
+                    Modifier.padding(bottom = 4.dp).sizeIn(maxWidth = 210.dp, maxHeight = 210.dp).fillMaxSize()
+                        .graphicsLayer { alpha = settle.coerceIn(0f, 1f); translationY = (1f - settle) * 24.dp.toPx() }
+                        .testTag("signin_mascot")
+                )
+            }
             GlassCard(
                 Modifier.fillMaxWidth().graphicsLayer {
                     val k = settle.coerceAtLeast(0f)
@@ -193,7 +208,7 @@ fun SignInScreen(vm: MainViewModel, onBack: () -> Unit, onSignUp: () -> Unit) {
                 GateField(email, { email = it; notice = null }, tr("Email"), Icons.Default.Person, KeyboardType.Email, Modifier.testTag("signin_email"))
                 Spacer(Modifier.height(12.dp))
                 GateField(
-                    password, { password = it }, tr("Kata sandi"), Icons.Default.Lock, KeyboardType.Password, Modifier.testTag("signin_password"),
+                    password, { password = it }, tr("Kata sandi"), Icons.Default.Lock, KeyboardType.Password, Modifier.testTag("signin_password").onFocusChanged { pwFocused = it.isFocused },
                     visual = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailing = {
                         IconButton(onClick = { visible = !visible }) {

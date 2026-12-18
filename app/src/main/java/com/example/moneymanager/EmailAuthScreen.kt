@@ -391,7 +391,7 @@ fun EmailAuthScreen(
                             email = email.trim(),
                             password = password,
                             onSuccess = {
-                                localNotice = tr("Akun berhasil dibuat dan Anda telah masuk!")
+                                localNotice = tr("Akun berhasil dibuat dan kamu telah masuk!")
                                 isSuccessNotice = true
                                 onSuccessLogin?.invoke()
                             }
@@ -469,7 +469,7 @@ fun EmailAuthScreen(
         }
 
         Text(
-            text = tr("Semua transaksi Anda secara otomatis disimpan secara aman di penyimpanan lokal perangkat, bahkan tanpa koneksi internet."),
+            text = tr("Semua transaksi kamu secara otomatis disimpan secara aman di penyimpanan lokal perangkat, bahkan tanpa koneksi internet."),
             color = Dim,
             fontSize = 11.sp,
             textAlign = TextAlign.Center,
@@ -483,245 +483,258 @@ fun EmailAuthScreen(
             mutableStateOf(BiometricAuthManager.isBiometricLockEnabled(context))
         }
 
-        // --- Pengaturan dikelompokkan (gaya OKX / iOS) ---
-        // Bahasa tampilan aplikasi: disimpan di HP, Activity dibuat ulang agar semua layar ikut berganti
-        run {
-            val ctx = androidx.compose.ui.platform.LocalContext.current
-            var pickLang by remember { mutableStateOf(false) }
-            // Tema, bahasa, bahasa suara, mata uang, pita harga, bilah navigasi, animasi (SettingsPrefs.kt)
-            PreferencesSection(onPickLanguage = { pickLang = true })
-            ProSection()
-            NotifCaptureSection()
-            if (pickLang) {
-                AlertDialog(
-                    onDismissRequest = { pickLang = false },
-                    title = { Text(tr("Bahasa aplikasi")) },
-                    text = {
-                        Column {
-                            I18n.Lang.entries.forEach { l ->
-                                Row(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                        .clickable {
-                                            pickLang = false
-                                            if (l != I18n.lang) {
-                                                I18n.set(ctx, l)
-                                                (ctx as? android.app.Activity)?.recreate()
-                                            }
-                                        }
-                                        .padding(vertical = 12.dp, horizontal = 8.dp)
-                                        .testTag("lang_${l.code}"),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    RadioButton(selected = l == I18n.lang, onClick = null)
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(l.label, color = Ink, fontSize = 15.sp)
-                                }
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(tr("Mata uang tampilan diatur terpisah di Pengaturan."), color = Dim, fontSize = 12.sp)
-                        }
-                    },
-                    confirmButton = { TextButton(onClick = { pickLang = false }) { Text(tr("Tutup")) } }
-                )
-            }
+        // --- Pengaturan: daftar menu; tiap baris membuka halamannya sendiri (SettingsHost, SettingsPrefs.kt) ---
+        val ctx = context
+        var pickLang by remember { mutableStateOf(false) }
+        remember { NotifPrefs.init(ctx); true }
+        val subCount by vm.subcategories.collectAsState()
+        val debtList by vm.debts.collectAsState()
+        val activeDebts = debtList.count { !it.isSettled }
+        val sync by vm.syncStatus.collectAsState()
+        val (syncTitle, syncColor) = when (sync) {
+            is CloudSync.Status.Active -> tr("Tersinkron dengan website") to Mint
+            CloudSync.Status.Connecting -> tr("Menghubungkan…") to Sky
+            is CloudSync.Status.Paused -> tr("Dijeda") to Amber
+            is CloudSync.Status.Error -> tr("Bermasalah") to Coral
+            CloudSync.Status.Off -> tr("Nonaktif") to Dim
         }
-
-        if (onOpenManageCategories != null || onOpenDebts != null || onOpenCouple != null) {
-            val subCount by vm.subcategories.collectAsState()
-            val debtList by vm.debts.collectAsState()
-            SettingsSection(tr("Keuangan"), Modifier.testTag("finance_settings_card")) {
-                if (onOpenManageCategories != null) {
-                    SettingsRow(
-                        icon = "🏷️",
-                        accent = Color(0xFFF472B6),
-                        title = tr("Kategori & Subkategori"),
-                        subtitle = tr("Tambah subkategori dengan nama & ikon sendiri · {0} subkategori", subCount.size),
-                        onClick = onOpenManageCategories,
-                        modifier = Modifier.testTag("btn_settings_categories"),
-                        trailing = { Text("›", color = Dim, fontSize = 22.sp) }
-                    )
-                }
-                if (onOpenManageCategories != null && onOpenDebts != null) SettingsDivider()
-                if (onOpenDebts != null) {
-                    val activeCount = debtList.count { !it.isSettled }
-                    SettingsRow(
-                        icon = "🤝",
-                        accent = Color(0xFFA78BFA),
-                        title = tr("Utang & Piutang"),
-                        subtitle = tr("Catat pinjaman: nama, rekening, tanggal & jam"),
-                        onClick = onOpenDebts,
-                        modifier = Modifier.testTag("btn_settings_debts"),
-                        trailing = {
-                            if (activeCount > 0) SettingsValueChip(tr("{0} aktif", activeCount), Warn)
-                            else Text("›", color = Dim, fontSize = 22.sp)
-                        }
-                    )
-                }
-                if (onOpenCouple != null) {
-                    if (onOpenManageCategories != null || onOpenDebts != null) SettingsDivider()
-                    SettingsRow(
-                        icon = "❤",
-                        accent = Coral,
-                        title = tr("Pasangan"),
-                        subtitle = tr("Kelola keuangan berdua"),
-                        onClick = onOpenCouple,
-                        modifier = Modifier.testTag("btn_settings_couple"),
-                        trailing = { Text("›", color = Dim, fontSize = 22.sp) }
-                    )
-                }
-            }
+        val syncShort = when (sync) {
+            is CloudSync.Status.Active -> tr("Tersinkron")
+            CloudSync.Status.Off -> tr("Hanya di HP")
+            else -> syncTitle
         }
-
-        SettingsSection(tr("Keamanan"), Modifier.testTag("biometric_security_card")) {
-            SettingsRow(
-                icon = if (isBioEnabled) "🔒" else "🔓",
-                accent = if (isBioEnabled) Mint else Dim,
-                title = tr("Kunci Biometrik & Sidik Jari"),
-                subtitle = if (isBioEnabled) tr("Aplikasi dikunci dengan sidik jari / PIN perangkat")
-                           else tr("Aktifkan untuk mengunci akses ke DRACK Wallet"),
-                trailing = {
-                    AppSwitch(
-                        checked = isBioEnabled,
-                        onCheckedChange = { newState ->
-                            isBioEnabled = newState
-                            BiometricAuthManager.setBiometricLockEnabled(context, newState)
-                            AppLockState.refresh(context)
-                            GooseyCenter.toast(if (newState) tr("Kunci biometrik berhasil diaktifkan") else tr("Kunci biometrik dinonaktifkan"))
-                        },
-                        modifier = Modifier.testTag("biometric_toggle_switch"),
-                        colors = appSwitchColors(Mint, OnBright)
-                    )
-                }
-            )
-            SettingsDivider()
-            val pinOn = AppLockState.pin
-            SettingsRow(
-                icon = "🔢",
-                accent = if (pinOn) Mint else Sky,
-                title = tr("PIN Aplikasi"),
-                subtitle = if (pinOn) tr("PIN 6 digit aktif · dipakai saat membuka aplikasi")
-                           else tr("Buka aplikasi dengan PIN 6 digit (bisa bersama sidik jari)"),
-                onClick = { pinDialog = if (pinOn) PinSetupMode.Change else PinSetupMode.Create },
-                modifier = Modifier.testTag("btn_app_pin"),
-                trailing = { SettingsValueChip(if (pinOn) tr("Aktif") else tr("Atur"), if (pinOn) Mint else Sky) }
-            )
-            if (pinOn) {
-                SettingsDivider()
-                SettingsRow(
-                    icon = "🗑",
-                    accent = Coral,
-                    title = tr("Hapus PIN"),
-                    subtitle = tr("Perlu PIN saat ini untuk menghapus"),
-                    onClick = { pinDialog = PinSetupMode.Remove }
-                )
-            }
-            val signedInEmail = currentUser?.email
-            if (signedInEmail != null) {
-                SettingsDivider()
-                SettingsRow(
-                    icon = "🔑",
-                    accent = Sky,
-                    title = tr("Ganti Kata Sandi"),
-                    subtitle = tr("Kirim tautan ganti kata sandi ke {0}", signedInEmail),
-                    onClick = {
-                        vm.sendPasswordReset(signedInEmail) {
-                            GooseyCenter.show(
-                                GooseyNotification(
-                                    title = tr("Tautan Terkirim"),
-                                    message = tr("Cek email {0} untuk mengganti kata sandi.", signedInEmail),
-                                    iconEmoji = "✉️",
-                                    accentColor = Mint
-                                )
-                            )
-                        }
-                    },
-                    trailing = { Text("›", color = Dim, fontSize = 22.sp) },
-                    modifier = Modifier.testTag("btn_change_password")
-                )
-            }
-        }
-
-        SettingsSection(tr("Data")) {
-            val sync by vm.syncStatus.collectAsState()
-            val (syncTitle, syncColor) = when (val st = sync) {
-                is CloudSync.Status.Active -> tr("Tersinkron dengan website") to Mint
-                CloudSync.Status.Connecting -> tr("Menghubungkan…") to Sky
-                is CloudSync.Status.Paused -> tr("Dijeda") to Amber
-                is CloudSync.Status.Error -> tr("Bermasalah") to Coral
-                CloudSync.Status.Off -> tr("Nonaktif") to Dim
-            }
-            SettingsRow(
-                icon = "☁",
-                accent = syncColor,
-                title = tr("Sinkronisasi Cloud"),
-                subtitle = when (val st = sync) {
-                    is CloudSync.Status.Active -> tr("Data yang sama dipakai di website & perangkat lain")
-                    CloudSync.Status.Connecting -> tr("Menyambungkan data ke akun Anda")
-                    is CloudSync.Status.Paused -> st.reason
-                    is CloudSync.Status.Error -> st.message
-                    CloudSync.Status.Off -> tr("Masuk dengan akun agar data tersinkron ke website")
-                },
-                trailing = { SettingsValueChip(syncTitle, syncColor) },
-                modifier = Modifier.testTag("row_cloud_sync")
-            )
-            SettingsDivider()
-            ExpandableSettingsRow(
-                icon = "☁",
-                accent = Sky,
-                title = tr("Cadangan & Pulihkan"),
-                subtitle = tr("Cadangan Cloud DRACK (konfirmasi OTP email) atau file")
-            ) {
-                CloudBackupSection(
-                    isDark = isDark,
-                    signedInEmail = currentUser?.email,
-                    onNotify = { onGooseyNotify?.invoke(it) }
-                )
-            }
-            SettingsDivider()
-            ExpandableSettingsRow(
-                icon = "📄",
-                accent = Amber,
-                title = tr("Ekspor Data Transaksi"),
-                subtitle = tr("Excel, CSV, atau PDF dengan filter")
-            ) {
-                AccountTransactionExportCard(vm = vm)
-            }
-        }
-
-        if (currentUser != null) {
-            SettingsSection(tr("Akun")) {
-                SettingsRow(
-                    icon = "⏏",
-                    accent = Coral,
-                    title = tr("Keluar dari Akun"),
-                    titleColor = Coral,
-                    subtitle = tr("Data akun tetap aman di cloud dan muncul lagi saat masuk"),
-                    onClick = { showSignOutConfirm = true },
-                    modifier = Modifier.testTag("btn_sign_out")
-                )
-            }
-        }
-
         val appVersion = remember {
             try { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
         }
         val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-        // Lapisan: teks tetap terbaca di atas wallpaper tema (bunga dsb.)
-        Column(
-            Modifier.fillMaxWidth().padding(top = 8.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(DialogSurface.copy(alpha = 0.88f))
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                tr("DRACK Wallet") + (if (appVersion.isNotBlank()) " · v$appVersion" else "") + "\n© PT DRACK THINGS INDONESIA",
-                color = appTextDim(), fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            Text(
-                tr("Kebijakan Privasi"), color = appTextPrimary(), fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { runCatching { uriHandler.openUri("https://drack.site/privasi") } }
-                    .padding(horizontal = 8.dp, vertical = 10.dp).testTag("btn_privacy_policy")
+        val hasFinance = onOpenManageCategories != null || onOpenDebts != null || onOpenCouple != null
+
+        SettingsHost(
+            onPickLanguage = { pickLang = true },
+            extraPage = { route, _, back ->
+                when (route) {
+                    SettingsRoute.CATAT -> SettingsPageFrame(tr("Catat otomatis"), "settings_page_catat", back) { NotifCaptureSection() }
+                    SettingsRoute.KEUANGAN -> SettingsPageFrame(tr("Kategori & keuangan"), "settings_page_keuangan", back) {
+                        SettingsSection("", Modifier.testTag("finance_settings_card")) {
+                            if (onOpenManageCategories != null) {
+                                SettingsRow(
+                                    icon = "🏷️", accent = Color(0xFFF472B6),
+                                    title = tr("Kategori & Subkategori"),
+                                    subtitle = tr("{0} subkategori dengan nama & ikon sendiri", subCount.size),
+                                    onClick = onOpenManageCategories,
+                                    modifier = Modifier.testTag("btn_settings_categories"),
+                                    trailing = { Text("›", color = Dim, fontSize = 22.sp) }
+                                )
+                            }
+                            if (onOpenManageCategories != null && onOpenDebts != null) SettingsDivider()
+                            if (onOpenDebts != null) {
+                                SettingsRow(
+                                    icon = "🤝", accent = Color(0xFFA78BFA),
+                                    title = tr("Utang & Piutang"),
+                                    subtitle = tr("Pinjaman dengan nama, rekening, tanggal & jam"),
+                                    onClick = onOpenDebts,
+                                    modifier = Modifier.testTag("btn_settings_debts"),
+                                    trailing = {
+                                        if (activeDebts > 0) SettingsValueChip(tr("{0} aktif", activeDebts), Warn)
+                                        else Text("›", color = Dim, fontSize = 22.sp)
+                                    }
+                                )
+                            }
+                            if (onOpenCouple != null) {
+                                if (onOpenManageCategories != null || onOpenDebts != null) SettingsDivider()
+                                SettingsRow(
+                                    icon = "❤", accent = Coral,
+                                    title = tr("Pasangan"),
+                                    subtitle = tr("Kelola keuangan berdua"),
+                                    onClick = onOpenCouple,
+                                    modifier = Modifier.testTag("btn_settings_couple"),
+                                    trailing = { Text("›", color = Dim, fontSize = 22.sp) }
+                                )
+                            }
+                        }
+                    }
+                    SettingsRoute.KEAMANAN -> SettingsPageFrame(tr("Keamanan"), "settings_page_keamanan", back) {
+                        SettingsSection("", Modifier.testTag("biometric_security_card")) {
+                            SettingsRow(
+                                icon = if (isBioEnabled) "🔒" else "🔓",
+                                accent = if (isBioEnabled) Mint else Dim,
+                                title = tr("Kunci sidik jari"),
+                                subtitle = if (isBioEnabled) tr("Aplikasi dikunci dengan sidik jari / PIN HP")
+                                           else tr("Kunci DRACK Wallet dengan sidik jari"),
+                                trailing = {
+                                    AppSwitch(
+                                        checked = isBioEnabled,
+                                        onCheckedChange = { newState ->
+                                            isBioEnabled = newState
+                                            BiometricAuthManager.setBiometricLockEnabled(context, newState)
+                                            AppLockState.refresh(context)
+                                            GooseyCenter.toast(if (newState) tr("Kunci biometrik berhasil diaktifkan") else tr("Kunci biometrik dinonaktifkan"))
+                                        },
+                                        modifier = Modifier.testTag("biometric_toggle_switch"),
+                                        colors = appSwitchColors(Mint, OnBright)
+                                    )
+                                }
+                            )
+                            SettingsDivider()
+                            val pinOn = AppLockState.pin
+                            SettingsRow(
+                                icon = "🔢",
+                                accent = if (pinOn) Mint else Sky,
+                                title = tr("PIN Aplikasi"),
+                                subtitle = if (pinOn) tr("PIN 6 digit dipakai saat membuka aplikasi")
+                                           else tr("Buka aplikasi dengan PIN 6 digit"),
+                                onClick = { pinDialog = if (pinOn) PinSetupMode.Change else PinSetupMode.Create },
+                                modifier = Modifier.testTag("btn_app_pin"),
+                                trailing = { SettingsValueChip(if (pinOn) tr("Aktif") else tr("Atur"), if (pinOn) Mint else Sky) }
+                            )
+                            if (pinOn) {
+                                SettingsDivider()
+                                SettingsRow(
+                                    icon = "🗑", accent = Coral,
+                                    title = tr("Hapus PIN"),
+                                    subtitle = tr("Perlu PIN saat ini untuk menghapus"),
+                                    onClick = { pinDialog = PinSetupMode.Remove }
+                                )
+                            }
+                            val signedInEmail = currentUser?.email
+                            if (signedInEmail != null) {
+                                SettingsDivider()
+                                SettingsRow(
+                                    icon = "🔑", accent = Sky,
+                                    title = tr("Ganti Kata Sandi"),
+                                    subtitle = tr("Kirim tautan ganti kata sandi ke {0}", signedInEmail),
+                                    onClick = {
+                                        vm.sendPasswordReset(signedInEmail) {
+                                            GooseyCenter.show(
+                                                GooseyNotification(
+                                                    title = tr("Tautan Terkirim"),
+                                                    message = tr("Cek email {0} untuk mengganti kata sandi.", signedInEmail),
+                                                    iconEmoji = "✉️",
+                                                    accentColor = Mint
+                                                )
+                                            )
+                                        }
+                                    },
+                                    trailing = { Text("›", color = Dim, fontSize = 22.sp) },
+                                    modifier = Modifier.testTag("btn_change_password")
+                                )
+                            }
+                        }
+                    }
+                    SettingsRoute.DATA -> SettingsPageFrame(tr("Data & cadangan"), "settings_page_data", back) {
+                        SettingsSection("") {
+                            SettingsRow(
+                                icon = "☁", accent = syncColor,
+                                title = tr("Sinkronisasi Cloud"),
+                                subtitle = when (val st = sync) {
+                                    is CloudSync.Status.Active -> tr("Data yang sama dipakai di website & perangkat lain")
+                                    CloudSync.Status.Connecting -> tr("Menyambungkan data ke akun kamu")
+                                    is CloudSync.Status.Paused -> st.reason
+                                    is CloudSync.Status.Error -> st.message
+                                    CloudSync.Status.Off -> tr("Masuk dengan akun agar data tersinkron ke website")
+                                },
+                                trailing = { SettingsValueChip(syncShort, syncColor) },
+                                modifier = Modifier.testTag("row_cloud_sync")
+                            )
+                            SettingsDivider()
+                            ExpandableSettingsRow(
+                                icon = "💾", accent = Sky,
+                                title = tr("Cadangan & Pulihkan"),
+                                subtitle = tr("Cadangan Cloud DRACK atau file")
+                            ) {
+                                CloudBackupSection(
+                                    isDark = isDark,
+                                    signedInEmail = currentUser?.email,
+                                    onNotify = { onGooseyNotify?.invoke(it) }
+                                )
+                            }
+                            SettingsDivider()
+                            ExpandableSettingsRow(
+                                icon = "📄", accent = Amber,
+                                title = tr("Ekspor Data Transaksi"),
+                                subtitle = tr("Excel, CSV, atau PDF dengan filter")
+                            ) {
+                                AccountTransactionExportCard(vm = vm)
+                            }
+                        }
+                    }
+                    SettingsRoute.PRO -> SettingsPageFrame(tr("DRACK Pro"), "settings_page_pro", back) { ProSection(title = "") }
+                    SettingsRoute.TENTANG -> SettingsPageFrame(tr("Tentang"), "settings_page_tentang", back) {
+                        SettingsSection("") {
+                            SettingsRow(
+                                icon = "ℹ️", accent = Sky,
+                                title = tr("DRACK Wallet"),
+                                subtitle = (if (appVersion.isNotBlank()) "v$appVersion\n" else "") + "© PT DRACK THINGS INDONESIA"
+                            )
+                            SettingsDivider()
+                            SettingsRow(
+                                icon = "🛡️", accent = Mint,
+                                title = tr("Kebijakan Privasi"),
+                                onClick = { runCatching { uriHandler.openUri("https://drack.site/privasi") } },
+                                modifier = Modifier.testTag("btn_privacy_policy"),
+                                trailing = { Text("›", color = Dim, fontSize = 22.sp) }
+                            )
+                        }
+                    }
+                }
+            }
+        ) { open ->
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                SettingsGroup(null, preferenceRows(open))
+                SettingsGroup(null, buildList {
+                    add { SettingsNavRow("🔔", tr("Catat otomatis"), if (NotifPrefs.enabled) tr("Nyala") else tr("Mati"), "pref_catat", accent = Amber) { open(SettingsRoute.CATAT) } }
+                    if (hasFinance) add { SettingsNavRow("🏷️", tr("Kategori & keuangan"), if (activeDebts > 0) tr("{0} utang aktif", activeDebts) else null, "pref_keuangan", accent = Color(0xFFA78BFA)) { open(SettingsRoute.KEUANGAN) } }
+                })
+                SettingsGroup(null, listOf(
+                    { SettingsNavRow("🔒", tr("Keamanan"), if (isBioEnabled || AppLockState.pin) tr("Terkunci") else tr("Tanpa kunci"), "pref_keamanan", accent = Mint) { open(SettingsRoute.KEAMANAN) } },
+                    { SettingsNavRow("☁", tr("Data & cadangan"), syncShort, "pref_data", accent = Sky) { open(SettingsRoute.DATA) } },
+                ))
+                SettingsGroup(null, listOf(
+                    { SettingsNavRow("⭐", tr("DRACK Pro"), if (!Pro.loaded) null else if (Pro.isPro) tr("Aktif") else tr("Belum Pro"), "pref_pro", accent = Amber) { open(SettingsRoute.PRO) } },
+                    { SettingsNavRow("ℹ️", tr("Tentang"), if (appVersion.isNotBlank()) "v" + appVersion.substringBefore("-") else null, "pref_tentang", accent = Sky) { open(SettingsRoute.TENTANG) } },
+                ))
+                if (currentUser != null) {
+                    SettingsGroup(null, listOf({
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp))
+                                .clickable { showSignOutConfirm = true }.padding(horizontal = 4.dp).testTag("btn_sign_out"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) { Text(tr("Keluar dari akun"), color = Coral, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                    }))
+                }
+            }
+        }
+        if (pickLang) {
+            AlertDialog(
+                onDismissRequest = { pickLang = false },
+                title = { Text(tr("Bahasa aplikasi")) },
+                text = {
+                    Column {
+                        I18n.Lang.entries.forEach { l ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        pickLang = false
+                                        if (l != I18n.lang) {
+                                            I18n.set(ctx, l)
+                                            (ctx as? android.app.Activity)?.recreate()
+                                        }
+                                    }
+                                    .padding(vertical = 12.dp, horizontal = 8.dp)
+                                    .testTag("lang_${l.code}"),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(selected = l == I18n.lang, onClick = null)
+                                Spacer(Modifier.width(12.dp))
+                                Text(l.label, color = Ink, fontSize = 15.sp)
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(tr("Mata uang tampilan diatur terpisah di Pengaturan."), color = Dim, fontSize = 12.sp)
+                    }
+                },
+                confirmButton = { TextButton(onClick = { pickLang = false }) { Text(tr("Tutup")) } }
             )
         }
     }
@@ -743,7 +756,7 @@ fun EmailAuthScreen(
             text = {
                 Text(
                     tr("Perubahan terakhir dikirim dulu ke cloud, lalu data akun dihapus dari HP ini agar tidak terlihat orang lain. ") +
-                        tr("Masuk lagi dengan email yang sama untuk memuat semua data Anda."),
+                        tr("Masuk lagi dengan email yang sama untuk memuat semua data kamu."),
                     color = Dim, fontSize = 13.sp, lineHeight = 18.sp
                 )
             },

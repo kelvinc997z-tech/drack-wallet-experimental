@@ -376,3 +376,11 @@
 .mm-tema-prev:is(.fx-flowers, .fx-lgfull, .fx-nature) .mm-tema-card { background:rgba(255,255,255,.58) !important; -webkit-backdrop-filter:blur(14px) saturate(1.5); backdrop-filter:blur(14px) saturate(1.5); box-shadow:inset 1px 1px 0 rgba(255,255,255,.85), inset 0 0 0 1px rgba(255,255,255,.55); }
 .mm-tema-prev.dark:is(.fx-flowers, .fx-nature) .mm-tema-card { background:rgba(20,22,40,.6) !important; box-shadow:inset 1px 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.12); }
 .mm-tema-prev:is(.fx-lgfull, .fx-nature) .mm-tema-hero { background:linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,0) 55%), color-mix(in srgb, var(--h, #1F6FA8) 70%, transparent) !important; -webkit-backdrop-filter:blur(10px) saturate(1.4); backdrop-filter:blur(10px) saturate(1.4); box-shadow:inset 1px 1px 0 rgba(255,255,255,.5); }
+
+/* Titik Matriks: font Doto (SIL OFL), latar hitam, aksen merah */
+@font-face { font-family:"Doto"; src:url(/fonts/Doto-var.woff) format("woff"); font-weight:100 900; font-display:swap; }
+.mm-tema-chips i.sw-dotmatrix { background:radial-gradient(circle at 50% 50%, #E0301E 0 22%, #000 24%) !important; }
+.mm-tema-prev.fx-dotmatrix { background:radial-gradient(rgba(255,255,255,.14) 1px, transparent 1.2px) 0 0 / 10px 10px, #000 !important; font-family:"Doto", monospace; }
+.mm-tema-prev.fx-dotmatrix :is(small, b, span, p) { font-family:"Doto", monospace; font-weight:700; letter-spacing:.02em; }
+.mm-tema-prev.fx-dotmatrix .mm-tema-hero { border:1px solid rgba(255,255,255,.14); }
+.mm-tema-prev.fx-dotmatrix .mm-tema-card { background:#151515 !important; border:1px solid rgba(255,255,255,.14); }
