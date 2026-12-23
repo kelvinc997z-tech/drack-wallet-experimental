@@ -99,7 +99,7 @@ fun CategoryIconPickerSheet(
     var selectedGroupIndex by remember { mutableIntStateOf(0) }
     val currentGroup = CATEGORY_ICON_PACK.getOrElse(selectedGroupIndex) { CATEGORY_ICON_PACK.first() }
 
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = SheetSurface
     ) {
@@ -181,7 +181,7 @@ fun CategoryIconPickerSheet(
                             .background(
                                 if (isPicked) Sky.copy(alpha = 0.25f)
                                 else if (LocalIsDark.current) Color.White.copy(alpha = 0.08f)
-                                else Color(0xFFF1F5F9)
+                                else Fresh.LightSubtle
                             )
                             .border(
                                 width = if (isPicked) 2.dp else 1.dp,

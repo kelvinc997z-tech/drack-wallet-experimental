@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -290,7 +289,7 @@ fun CreditCardSheet(
     onSaveInstallment: (name: String, monthly: Long, months: Int, startDate: Long) -> Unit,
     onDeleteInstallment: (Long) -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = SheetSurface) {
+    AppBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = SheetSurface) {
         CreditCardSheetBody(card, installments, today, zone, onEdit, onSaveInstallment, onDeleteInstallment)
     }
 }
@@ -322,7 +321,7 @@ fun CreditCardSheetBody(
                 Text(card.account.name, color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text(tr("Ubah kartu"), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onEdit() }.padding(6.dp))
             }
-            Text(u.used.rp(), color = appExpenseColor(), fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = dotFont(), modifier = Modifier.testTag("credit_sheet_used"))
+            Text(u.used.rp(), color = appExpenseColor(), fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = displayFont(), modifier = Modifier.testTag("credit_sheet_used"))
             Text(tr("Utang kartu saat ini"), color = appTextDim(), fontSize = 12.sp)
             if (u.limit > 0) {
                 CreditBar(u.fraction, u.over)

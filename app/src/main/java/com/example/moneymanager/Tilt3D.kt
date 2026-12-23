@@ -64,10 +64,7 @@ fun rememberDeviceTilt(enabled: Boolean): State<Offset> {
         val sensor = sm?.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         if (sm == null || sensor == null) return@DisposableEffect onDispose { }
 
-        var baseX = Float.NaN
-        var baseY = Float.NaN
-        var fx = 0f
-        var fy = 0f
+        val filter = TiltFilter()
         fun safeRegister(l: SensorEventListener) {
             try { sm.registerListener(l, sensor, SensorManager.SENSOR_DELAY_UI) } catch (_: Throwable) { }
         }
@@ -77,23 +74,17 @@ fun rememberDeviceTilt(enabled: Boolean): State<Offset> {
         val listener = object : SensorEventListener {
             override fun onSensorChanged(e: SensorEvent) {
                 if (e.values.size < 2) return
-                val gx = e.values[0] / SensorManager.GRAVITY_EARTH
-                val gy = e.values[1] / SensorManager.GRAVITY_EARTH
-                if (baseX.isNaN()) { baseX = gx; baseY = gy }
-                // Patokan perlahan mengikuti posisi pegangan baru (kartu kembali datar bila HP diam lama)
-                baseX += (gx - baseX) * 0.004f
-                baseY += (gy - baseY) * 0.004f
-                // Low-pass agar gerakan halus, lalu batasi
-                fx += ((-(gx - baseX) / 0.35f).coerceIn(-1f, 1f) - fx) * 0.18f
-                fy += (((gy - baseY) / 0.35f).coerceIn(-1f, 1f) - fy) * 0.18f
-                tilt.value = Offset(fx, fy)
+                // Hanya perubahan yang terlihat yang diteruskan: saat HP diam, state tidak berubah,
+                // animasi pegas selesai, dan kartu (termasuk blur kaca) tidak digambar ulang.
+                filter.update(e.values[0] / SensorManager.GRAVITY_EARTH, e.values[1] / SensorManager.GRAVITY_EARTH)
+                    ?.let { tilt.value = it }
             }
             override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
         }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
-                    baseX = Float.NaN
+                    filter.rebase()
                     safeRegister(listener)
                 }
                 Lifecycle.Event.ON_PAUSE -> safeUnregister(listener)
@@ -110,6 +101,54 @@ fun rememberDeviceTilt(enabled: Boolean): State<Offset> {
         }
     }
     return tilt
+}
+
+/**
+ * Penyaring kemiringan (murni, bisa diuji): patokan perlahan mengikuti posisi pegangan, low-pass agar
+ * halus, lalu hanya mengembalikan nilai baru bila bergeser lebih dari [deadband] dari nilai terakhir
+ * yang dikirim. Nilai yang mengecil ke nol tetap dikirim persis nol, supaya kartu kembali datar.
+ */
+internal class TiltFilter(private val deadband: Float = 0.01f) {
+    private var baseX = Float.NaN
+    private var baseY = Float.NaN
+    private var fx = 0f
+    private var fy = 0f
+    private var sent = Offset.Zero
+
+    fun rebase() { baseX = Float.NaN }
+
+    /** [gx], [gy] dalam satuan gravitasi. Null = tidak ada perubahan yang terlihat. */
+    fun update(gx: Float, gy: Float): Offset? {
+        if (baseX.isNaN()) { baseX = gx; baseY = gy }
+        // Patokan perlahan mengikuti posisi pegangan baru (kartu kembali datar bila HP diam lama)
+        baseX += (gx - baseX) * 0.004f
+        baseY += (gy - baseY) * 0.004f
+        // Low-pass agar gerakan halus, lalu batasi
+        fx += ((-(gx - baseX) / 0.35f).coerceIn(-1f, 1f) - fx) * 0.18f
+        fy += (((gy - baseY) / 0.35f).coerceIn(-1f, 1f) - fy) * 0.18f
+        var next = Offset(fx, fy)
+        if (abs(next.x) < deadband && abs(next.y) < deadband) next = Offset.Zero
+        if (abs(next.x - sent.x) < deadband && abs(next.y - sent.y) < deadband && !(next == Offset.Zero && sent != Offset.Zero)) return null
+        sent = next
+        return next
+    }
+}
+
+/** Penghemat baterai sistem sedang aktif (diperbarui saat berubah). */
+@Composable
+fun rememberPowerSave(): Boolean {
+    val context = LocalContext.current
+    val pm = remember { context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager }
+    var on by remember { mutableStateOf(runCatching { pm?.isPowerSaveMode == true }.getOrDefault(false)) }
+    DisposableEffect(pm) {
+        if (pm == null) return@DisposableEffect onDispose { }
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context?, i: android.content.Intent?) { on = runCatching { pm.isPowerSaveMode }.getOrDefault(false) }
+        }
+        runCatching { context.registerReceiver(receiver, android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)) }
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+    return on
 }
 
 /** Kemiringan kartu Tilt & Parallax terdekat (-1..1), dipakai oleh [parallax]. */
@@ -146,7 +185,8 @@ fun TiltParallaxCard(
     content: @Composable BoxScope.() -> Unit
 ) {
     val reduceMotion = rememberReduceMotion() || SafeMode.enabled
-    val deviceState = rememberDeviceTilt(enabled = gyro && !reduceMotion)
+    // Mode ringan dan penghemat baterai sistem: kartu tetap miring saat disentuh, sensor tidak dipakai
+    val deviceState = rememberDeviceTilt(enabled = gyro && !reduceMotion && !Perf.lite && !rememberPowerSave())
     var touch by remember { mutableStateOf<Offset?>(null) }
     val anim = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     LaunchedEffect(reduceMotion) {

@@ -23,6 +23,7 @@
             android:padding="11dp"
             android:src="@drawable/ic_tx_expense" />
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_q_expense_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -49,6 +50,7 @@
             android:padding="11dp"
             android:src="@drawable/ic_tx_income" />
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_q_income_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -75,6 +77,7 @@
             android:padding="11dp"
             android:src="@drawable/ic_tx_transfer" />
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_q_transfer_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

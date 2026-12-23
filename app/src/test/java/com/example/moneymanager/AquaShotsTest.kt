@@ -41,7 +41,9 @@ class AquaShotsTest {
     @Test fun home() = shot("aqua-beranda") { s, vm ->
         Box(Modifier.fillMaxSize()) {
             HomeScreen(s = s, vm = vm, isDarkMode = false)
-            Box(Modifier.align(Alignment.BottomCenter)) { LiquidBulgeBottomBar(currentTab = 0, onTabSelected = {}, onFabClick = {}) }
+            Box(Modifier.align(Alignment.BottomCenter)) {
+                LiquidGlassNav(currentTab = 0, onTabSelected = {}, menuOpen = false, onMenuClick = {}, backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop(), solid = true)
+            }
         }
     }
 

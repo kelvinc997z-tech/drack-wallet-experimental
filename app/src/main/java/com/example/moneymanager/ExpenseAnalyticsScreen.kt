@@ -81,7 +81,7 @@ fun ExpenseAnalyticsScreen(
             ) {
                 ScreenTitle(
                     title = tr("Analisis Pengeluaran"),
-                    subtitle = tr("Visualisasi Kategori & AI Insights"),
+                    subtitle = tr("Visualisasi Kategori & AI Insights"), subtitleOneLine = true,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -116,7 +116,7 @@ fun ExpenseAnalyticsScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             AppIcon("📄", size = 14.dp)
-                            Text("PDF", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("PDF", color = NavInk.legible(Sky, 0.15f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
 
@@ -129,7 +129,7 @@ fun ExpenseAnalyticsScreen(
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(tr("+ Catat"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("+ Catat"), color = NavInk.legible(Sky, 0.15f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -235,15 +235,15 @@ fun ExpenseAnalyticsScreen(
                         },
                         modifier = Modifier.testTag("btn_download_pdf_report"),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Sky,
-                            contentColor = OnSky
+                            containerColor = ButtonFill,
+                            contentColor = OnButton
                         ),
                         shape = AppButtonShape,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         if (isGeneratingPdf) {
                             CircularProgressIndicator(
-                                color = OnSky,
+                                color = OnButton,
                                 strokeWidth = 2.dp,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -413,7 +413,7 @@ fun ExpenseAnalyticsScreen(
                     color = Ink,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                    modifier = if (isPictureTheme()) Modifier.padding(top = 4.dp).themeScrim(10.dp, 3.dp) else Modifier.padding(start = 4.dp, top = 4.dp)
                 )
             }
 
@@ -501,7 +501,10 @@ fun ExpenseAnalyticsScreen(
                             Text(tr("Nama File:"), color = Dim, fontSize = 11.sp)
                             Text(result.fileName, color = Sky, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             if (result.isSavedToDownloads) {
-                                Text(tr("✓ Tersimpan di folder Download perangkat"), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    AppIcon("✓", tint = appIncomeColor(), size = 13.dp)
+                                    Text(tr("Tersimpan di folder Download perangkat"), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
                             }
                         }
                     }
@@ -512,7 +515,7 @@ fun ExpenseAnalyticsScreen(
                     onClick = {
                         PdfReportGenerator.openPdf(context, result.file)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
+                    colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton),
                     shape = AppButtonShape
                 ) {
                     Text(tr("Buka PDF"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -544,7 +547,7 @@ fun ExpenseAnalyticsScreen(
         AlertDialog(
             onDismissRequest = { pdfError = null },
             containerColor = DialogSurface,
-            title = { DialogTitle(tr("Gagal Membuat PDF"), color = Coral) },
+            title = { DialogTitle(tr("Gagal Membuat PDF"), color = NavInk.legible(Coral)) },
             text = { Text(err, color = Ink) },
             confirmButton = {
                 TextButton(onClick = { pdfError = null }) {
@@ -605,6 +608,7 @@ fun CategoryExpenseBarCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .cardBase(shape)
             .clip(shape)
             .background(
                 if (isSelected) item.category.color.copy(alpha = 0.12f)
@@ -635,7 +639,7 @@ fun CategoryExpenseBarCard(
                 ) {
                     Text(
                         text = item.category.name.take(1),
-                        color = item.category.color,
+                        color = NavInk.legible(item.category.color, 0.22f),
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
@@ -672,7 +676,7 @@ fun CategoryExpenseBarCard(
                     ) {
                         Text(
                             text = String.format(Locale.US, "%.1f%%", item.percentage),
-                            color = item.category.color,
+                            color = NavInk.legible(item.category.color, 0.18f),
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp
                         )
@@ -814,8 +818,8 @@ fun AiFinancialAnalysisCard(
                                 .height(AppButtonHeight)
                                 .testTag("btn_ai_analyze"),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Sky,
-                                contentColor = OnSky
+                                containerColor = ButtonFill,
+                                contentColor = OnButton
                             ),
                             shape = AppButtonShape
                         ) {
@@ -938,7 +942,7 @@ fun AiFinancialAnalysisCard(
                         if (aiState.recommendations.isNotEmpty()) {
                             Text(
                                 text = tr("Saran Penghematan & Tindakan:"),
-                                color = Mint,
+                                color = NavInk.legible(Mint),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -961,7 +965,7 @@ fun AiFinancialAnalysisCard(
                                     ) {
                                         Text(
                                             text = "${idx + 1}",
-                                            color = Mint,
+                                            color = NavInk.legible(Mint),
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -996,7 +1000,7 @@ fun AiFinancialAnalysisCard(
                             )
                             Text(
                                 text = tr("Analisis Tidak Dapat Dimuat"),
-                                color = Coral,
+                                color = NavInk.legible(Coral),
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             )

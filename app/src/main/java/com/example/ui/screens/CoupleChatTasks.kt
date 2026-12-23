@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.moneymanager.AppBottomSheet
 import com.example.moneymanager.appExpenseColor
 import com.example.moneymanager.appIncomeColor
 import com.example.moneymanager.themeScrim
@@ -54,7 +55,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -69,6 +69,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -211,7 +212,7 @@ fun CoupleChatView(
         ) }
         // Lapisan di belakang percakapan: pada tema bergambar, wallpaper tidak mengganggu bacaan
         val themed = com.example.moneymanager.ThemeState.theme
-        val layer = themed?.card?.copy(alpha = if (themed.dark) 0.62f else 0.66f)
+        val layer = themed?.card?.copy(alpha = if (com.example.moneymanager.solidTheme()) 1f else if (themed.dark) 0.62f else 0.66f)
         Box(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp)
                 .then(if (layer != null) Modifier.clip(RoundedCornerShape(20.dp)).background(layer) else Modifier)
@@ -268,14 +269,14 @@ fun CoupleChatView(
                                 return@Column
                             }
                             if (m.kind == "tx") {
-                                ChatTxCard(m, mine, themed?.card, onLongClick = if (mine) ({ deleting = m }) else null)
+                                ChatTxCard(m, mine, themed?.let { partnerBubble(it) }, onLongClick = if (mine) ({ deleting = m }) else null)
                                 return@Column
                             }
                             Column(
                                 Modifier
                                     .widthIn(max = 300.dp)
                                     .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp))
-                                    .background(if (mine) Ink else (themed?.card?.copy(alpha = 0.95f) ?: Hairline.copy(alpha = 0.14f)))
+                                    .background(if (mine) Ink else (themed?.let { partnerBubble(it) } ?: Hairline.copy(alpha = 0.14f)))
                                     .then(if (mine) Modifier.combinedClickable(onClick = {}, onLongClick = { deleting = m }) else Modifier)
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
                                     .testTag("chat_msg")
@@ -320,7 +321,7 @@ fun CoupleChatView(
                 Modifier.size(56.dp).clip(AppFieldShape).background(if (showStickers) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.10f))
                     .clickable(role = Role.Button, onClickLabel = tr("Stiker")) { showStickers = !showStickers }.testTag("btn_stickers"),
                 contentAlignment = Alignment.Center
-            ) { Text("☺", color = Sky, fontSize = 24.sp) }
+            ) { com.example.moneymanager.AppIcon("😊", tint = Sky, size = 24.dp) }
             Box(
                 Modifier.size(56.dp).clip(AppFieldShape).background(Hairline.copy(alpha = 0.10f))
                     .clickable(role = Role.Button, onClickLabel = tr("Bagikan transaksi")) { showTxPicker = true }.testTag("btn_chat_tx"),
@@ -535,7 +536,7 @@ private fun TaskSheet(
         }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show()
     }
 
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         properties = ImeFirstSheetProperties,
@@ -627,6 +628,10 @@ private fun parseChatTx(body: String): ChatTx? = runCatching {
 }.getOrNull()
 
 /** Kartu transaksi yang dibagikan di obrolan. */
+/** Gelembung pesan pasangan. Efek kaca mati: lapisan obrolan sudah sepadat kartu, jadi gelembungnya sedikit lebih gelap supaya tampak. */
+private fun partnerBubble(t: com.example.moneymanager.ThemeDef): androidx.compose.ui.graphics.Color =
+    if (com.example.moneymanager.solidTheme()) t.ink.copy(alpha = if (t.dark) 0.14f else 0.08f).compositeOver(t.card) else t.card.copy(alpha = 0.95f)
+
 @OptIn(ExperimentalFoundationApi::class)
 @androidx.compose.runtime.Composable
 private fun ChatTxCard(m: ChatMessage, mine: Boolean, cardTint: androidx.compose.ui.graphics.Color?, onLongClick: (() -> Unit)?) {
@@ -635,7 +640,7 @@ private fun ChatTxCard(m: ChatMessage, mine: Boolean, cardTint: androidx.compose
     val income = tx?.type == "INCOME"
     Column(
         Modifier.widthIn(max = 280.dp).clip(shape)
-            .background(cardTint?.copy(alpha = 0.95f) ?: Hairline.copy(alpha = 0.14f))
+            .background(cardTint ?: Hairline.copy(alpha = 0.14f))
             .border(1.dp, (if (income) com.example.moneymanager.appIncomeColor() else Coral).copy(alpha = 0.5f), shape)
             .then(if (onLongClick != null) Modifier.combinedClickable(onClick = {}, onLongClick = onLongClick) else Modifier)
             .padding(12.dp).testTag("chat_tx")
@@ -645,7 +650,7 @@ private fun ChatTxCard(m: ChatMessage, mine: Boolean, cardTint: androidx.compose
         Text(tx.title.ifBlank { tx.category }, color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
         Text(
             (if (income) "+" else "−") + tx.amount.rp(),
-            color = if (income) com.example.moneymanager.appIncomeColor() else Coral, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
+            color = if (income) com.example.moneymanager.appIncomeColor() else appExpenseColor(), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
         )
         Text(listOf(tx.category, tx.wallet).filter { it.isNotBlank() }.joinToString(" · ") + " · " + dayLabel(tx.dateMillis, System.currentTimeMillis()), color = Dim, fontSize = AppType.label)
         Row(Modifier.align(Alignment.End).padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -659,7 +664,7 @@ private fun ChatTxCard(m: ChatMessage, mine: Boolean, cardTint: androidx.compose
 @OptIn(ExperimentalMaterial3Api::class)
 @androidx.compose.runtime.Composable
 private fun ChatTxPicker(transactions: List<com.example.data.model.SharedTransaction>, onPick: (com.example.data.model.SharedTransaction) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         properties = ImeFirstSheetProperties, containerColor = SheetSurface
     ) {
@@ -682,7 +687,7 @@ private fun ChatTxPicker(transactions: List<com.example.data.model.SharedTransac
                             Text(t.title.ifBlank { t.category }, color = appTextPrimary(), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
                             Text(t.category + " · " + dayLabel(t.dateMillis, System.currentTimeMillis()), color = Dim, fontSize = AppType.label, maxLines = 1)
                         }
-                        Text((if (income) "+" else "−") + t.amount.toLong().rp(), color = if (income) com.example.moneymanager.appIncomeColor() else Coral, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text((if (income) "+" else "−") + t.amount.toLong().rp(), color = if (income) com.example.moneymanager.appIncomeColor() else appExpenseColor(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                 }
             }

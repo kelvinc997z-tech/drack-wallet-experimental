@@ -2,6 +2,7 @@ package com.example.moneymanager.defi
 
 
 
+import com.example.moneymanager.NavInk
 import com.example.moneymanager.I18n
 import com.example.moneymanager.tr
 import android.content.ClipData
@@ -985,7 +986,7 @@ internal fun SendPage(c: DefiController, busy: Boolean, onNext: (to: String, amo
             isError = addrCheck is EvmWallet.AddressCheck.Invalid,
             supportingText = {
                 when (addrCheck) {
-                    is EvmWallet.AddressCheck.Invalid -> Text(addrCheck.message, color = Coral)
+                    is EvmWallet.AddressCheck.Invalid -> Text(addrCheck.message, color = NavInk.legible(Coral))
                     is EvmWallet.AddressCheck.Valid -> Text(
                         if (addrCheck.checksummed.equals(c.address, true)) tr("Ini alamat Anda sendiri.") else tr("Alamat valid ✓"),
                         color = if (addrCheck.checksummed.equals(c.address, true)) Amber else Mint
@@ -1016,7 +1017,7 @@ internal fun SendPage(c: DefiController, busy: Boolean, onNext: (to: String, amo
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             colors = fieldColors(),
             shape = RoundedCornerShape(14.dp),
-            textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
     if (net.isTestnet) WarnBox(tr("Sepolia adalah jaringan uji coba: koinnya tidak bernilai. Cocok untuk mencoba alur kirim dengan aman."))
@@ -1176,8 +1177,8 @@ internal fun KaspaSendPage(c: DefiController, busy: Boolean, onNext: (to: String
             supportingText = {
                 when {
                     to.isEmpty() -> {}
-                    !to.startsWith("kaspa:") -> Text(tr("Alamat Kaspa diawali kaspa:"), color = Coral)
-                    to == c.kaspa?.primary -> Text(tr("Ini alamat Anda sendiri."), color = Amber)
+                    !to.startsWith("kaspa:") -> Text(tr("Alamat Kaspa diawali kaspa:"), color = NavInk.legible(Coral))
+                    to == c.kaspa?.primary -> Text(tr("Ini alamat Anda sendiri."), color = NavInk.legible(Amber))
                     else -> Text(tr("Checksum diperiksa SDK resmi sebelum lanjut."), color = Dim)
                 }
             },
@@ -1204,7 +1205,7 @@ internal fun KaspaSendPage(c: DefiController, busy: Boolean, onNext: (to: String
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             colors = fieldColors(),
             shape = RoundedCornerShape(14.dp),
-            textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
     WarnBox(tr("Mulai dengan nominal kecil. Nominal yang sangat kecil bisa ditolak aturan jaringan Kaspa (storage mass, KIP-9)."))
@@ -1394,7 +1395,7 @@ internal fun WarnBox(text: String) {
 @Composable
 internal fun ErrorBox(text: String) {
     Text(
-        text, color = Coral, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp,
+        text, color = NavInk.legible(Coral), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Coral.copy(alpha = 0.12f)).border(1.dp, Coral.copy(alpha = 0.28f), RoundedCornerShape(12.dp)).padding(12.dp)
     )
 }

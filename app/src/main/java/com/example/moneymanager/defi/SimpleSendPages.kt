@@ -1,5 +1,6 @@
 package com.example.moneymanager.defi
 
+import com.example.moneymanager.NavInk
 import com.example.moneymanager.tr
 import android.content.ClipboardManager
 import android.content.Context
@@ -58,7 +59,7 @@ internal fun SimpleSendPage(
         OutlinedTextField(
             value = to, onValueChange = { to = it.trim() }, label = { Text(addressHint) }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), isError = err != null,
-            supportingText = { when { err != null -> Text(err, color = Coral); valid && to == own -> Text(tr("Ini alamat Anda sendiri."), color = Amber); valid -> Text(tr("Format alamat valid ✓"), color = Mint) } },
+            supportingText = { when { err != null -> Text(err, color = NavInk.legible(Coral)); valid && to == own -> Text(tr("Ini alamat Anda sendiri."), color = NavInk.legible(Amber)); valid -> Text(tr("Format alamat valid ✓"), color = NavInk.legible(Mint)) } },
             trailingIcon = {
                 Row {
                     TextButton(onClick = { scan(tr("Arahkan kamera ke QR alamat")) }) { Text(tr("Pindai"), color = Sky) }
@@ -80,7 +81,7 @@ internal fun SimpleSendPage(
             trailingIcon = { TextButton(onClick = { onNext(to, "", true) }, enabled = valid && !busy) { Text(tr("Maks"), color = Sky) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             colors = fieldColors(), shape = RoundedCornerShape(14.dp),
-            textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
     WarnBox(warn)

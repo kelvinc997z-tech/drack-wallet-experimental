@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -60,10 +61,10 @@ fun SlideToConfirm(label: String, enabled: Boolean, onConfirm: () -> Unit, modif
     var raw by remember { mutableFloatStateOf(0f) }
     val maxPx = (width - with(density) { (knob + pad * 2).toPx() }).coerceAtLeast(1f)
     val progress = (offset.value / maxPx).coerceIn(0f, 1f)
-    val track = if (enabled) Sky else Hairline.copy(alpha = 0.14f)
-    val onTrack = if (enabled) OnSky else Dim
+    val track = if (enabled) ButtonFill else Hairline.copy(alpha = 0.14f)
+    val onTrack = if (enabled) OnButton else Dim
     Box(
-        modifier.fillMaxWidth().height(knob + pad * 2).clip(RoundedCornerShape(50)).background(track)
+        modifier.fillMaxWidth().height(knob + pad * 2).then(if (enabled) Modifier.clip(RoundedCornerShape(50)).background(track) else Modifier.controlBase(RoundedCornerShape(50), track))
             .onSizeChanged { width = it.width.toFloat() }
             .semantics(mergeDescendants = true) {
                 role = Role.Button
@@ -90,6 +91,6 @@ fun SlideToConfirm(label: String, enabled: Boolean, onConfirm: () -> Unit, modif
                     }
                 ),
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = if (enabled) Sky else Dim, modifier = Modifier.size(22.dp)) }
+        ) { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = if (enabled) (ThemeState.theme?.let { it.ctaInk.takeIf { c -> c.luminance() < 0.4f } ?: it.cta } ?: Sky) else Color(0xFF4A4A50), modifier = Modifier.size(22.dp)) }
     }
 }

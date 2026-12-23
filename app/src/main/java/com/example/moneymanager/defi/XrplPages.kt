@@ -1,6 +1,7 @@
 package com.example.moneymanager.defi
 
 
+import com.example.moneymanager.NavInk
 import com.example.moneymanager.tr
 import android.content.ClipboardManager
 import android.content.Context
@@ -79,7 +80,7 @@ internal fun XrpSendPage(c: DefiController, busy: Boolean, onNext: (to: String, 
         OutlinedTextField(
             value = to, onValueChange = { to = it.trim() }, label = { Text(tr("Alamat XRP tujuan (r…)")) }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), isError = err != null,
-            supportingText = { when { err != null -> Text(err, color = Coral); valid && to == c.xrpAddress -> Text(tr("Ini alamat Anda sendiri."), color = Amber); valid -> Text(tr("Format alamat valid ✓"), color = Mint) } },
+            supportingText = { when { err != null -> Text(err, color = NavInk.legible(Coral)); valid && to == c.xrpAddress -> Text(tr("Ini alamat Anda sendiri."), color = NavInk.legible(Amber)); valid -> Text(tr("Format alamat valid ✓"), color = NavInk.legible(Mint)) } },
             trailingIcon = {
                 Row {
                     TextButton(onClick = { scan(tr("Arahkan kamera ke QR alamat XRP")) }) { Text(tr("Pindai"), color = Sky) }
@@ -109,7 +110,7 @@ internal fun XrpSendPage(c: DefiController, busy: Boolean, onNext: (to: String, 
             trailingIcon = { TextButton(onClick = { onNext(to, "", tag, true) }, enabled = valid && tagValid && !busy) { Text(tr("Maks"), color = Sky) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             colors = fieldColors(), shape = RoundedCornerShape(14.dp),
-            textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
     WarnBox(tr("Mulai dengan nominal kecil. Akun XRP wajib menyisakan cadangan minimum (saat ini 1 XRP) dan alamat baru harus menerima minimal sebesar cadangan itu."))
@@ -158,7 +159,7 @@ internal fun QrisPage(c: DefiController, info: Qris.Info, onScanAgain: () -> Uni
         KV(tr("Jenis QRIS"), if (info.dynamic) tr("Dinamis (nominal dari merchant)") else tr("Statis (nominal diisi pembeli)"))
         info.tipNote?.let { KV(tr("Tip / biaya"), it) }
         KV(tr("Checksum"), if (info.crcValid) "Valid" else tr("Tidak cocok: kode mungkin rusak atau diubah"))
-        if (!info.crcValid) Text(tr("Jangan bayar memakai kode ini. Minta merchant menampilkan ulang QRIS-nya."), color = Coral, fontSize = 12.sp)
+        if (!info.crcValid) Text(tr("Jangan bayar memakai kode ini. Minta merchant menampilkan ulang QRIS-nya."), color = NavInk.legible(Coral), fontSize = 12.sp)
     }
     GlassCard(Modifier.fillMaxWidth()) {
         if (info.amount != null) {

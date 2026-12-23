@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ApplicationProvider
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,7 +27,7 @@ class CleanHomeStreakTest {
             MaterialTheme {
                 CleanBalanceCard(
                     total = 6_732_928, breakdown = "Rekening: Rp 428.984", cashflow = 1_401_598, isSurplus = true, hidden = false,
-                    streak = streak, onToggleHide = {}, onExpense = {}, onIncome = {}, onTransfer = {}, onAnalytics = {}
+                    streak = streak, onToggleHide = {}, onExpense = {}, onAnalytics = {}
                 )
             }
         }
@@ -34,4 +35,15 @@ class CleanHomeStreakTest {
 
     @Test fun shownWithStreak() { card(Streak(5, 9, true)); rule.onNodeWithTag("streak_badge").assertIsDisplayed() }
     @Test fun shownAtZero() { card(Streak(0, 0, false)); rule.onNodeWithTag("streak_badge").assertIsDisplayed() }
+
+    /** Pengaturan > Beranda > Tampilkan streak dimatikan: lencana tidak digambar, kartu tetap utuh. */
+    @Test fun hiddenWhenTurnedOff() {
+        AppPrefs.init(ApplicationProvider.getApplicationContext())
+        AppPrefs.chooseShowStreak(false)
+        card(Streak(5, 9, true))
+        rule.onNodeWithTag("streak_badge").assertDoesNotExist()
+        rule.onNodeWithTag("okx_balance_hero").assertIsDisplayed()
+    }
+
+    @After fun reset() { AppPrefs.chooseShowStreak(true) }
 }

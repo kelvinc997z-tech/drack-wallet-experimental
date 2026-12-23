@@ -128,7 +128,11 @@ fun CardDealMenu(
                                     }
                                 }
                                 .clip(RoundedCornerShape(22.dp))
-                                .background(if (dark) Color(0xFF241B27).copy(alpha = 0.78f) else DialogSurface.copy(alpha = 0.80f))
+                                // Tema bergambar: alas blur seperti lembar bawah, supaya teks layar di belakang menu tidak ikut terbaca
+                                .then(
+                                    if (isPictureTheme() && LocalSceneryBlur.current != null) Modifier.sceneryPlate(0.dp, sheetVeil(ThemeState.theme!!), rim = false, cover = true)
+                                    else Modifier.background(if (dark) Color(0xFF241B27).copy(alpha = 0.78f) else DialogSurface.copy(alpha = 0.80f))
+                                )
                                 .glassSurface(RoundedCornerShape(22.dp), tint = item.accent, tintAlpha = 0.08f)
                                 .border(
                                     1.dp,

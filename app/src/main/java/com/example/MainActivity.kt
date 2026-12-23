@@ -5,6 +5,7 @@ import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,8 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null) {
             com.example.moneymanager.DrackWidget.handleIntent(intent)
             com.example.moneymanager.NotifOffer.handleIntent(this, intent)
+            // Tautan undangan Ruang Pasangan (drack.site/join?code=...)
+            com.example.moneymanager.CoupleInviteLink.handle(intent)
         }
         enableEdgeToEdge()
 
@@ -46,8 +49,16 @@ class MainActivity : FragmentActivity() {
         // Muat preferensi Light/Dark sebelum frame pertama agar tidak berkedip
         ThemeState.init(this)
         WalletProfile.init(this)
+        // HP lemah (RAM kecil, Android 11 ke bawah, 4 inti): efek kaca dibuat ringan otomatis
+        com.example.moneymanager.Perf.init(this)
+        // Pekerjaan berkala sesuai saklar di Pengaturan: cadangan otomatis dan pengingat streak pukul 19.30
+        com.example.moneymanager.CloudBackupWorker.sync(applicationContext, com.example.moneymanager.CloudBackup.autoEnabled(applicationContext))
+        com.example.moneymanager.StreakReminder.init(applicationContext)
 
         setContent {
+            // Pengaturan > Tampilan > Kecepatan layar, diterapkan ulang saat diganti
+            val refresh = com.example.moneymanager.AppPrefs.refreshRate
+            LaunchedEffect(refresh) { com.example.moneymanager.RefreshRate.apply(this@MainActivity, window, refresh) }
             var crashReport by remember { mutableStateOf(pendingCrash) }
             val report = crashReport
             if (report != null) {
@@ -69,5 +80,6 @@ class MainActivity : FragmentActivity() {
         setIntent(intent)
         com.example.moneymanager.DrackWidget.handleIntent(intent)
         com.example.moneymanager.NotifOffer.handleIntent(this, intent)
+        com.example.moneymanager.CoupleInviteLink.handle(intent)
     }
 }

@@ -255,9 +255,9 @@ object SerumaConstants {
 
         val finalScore = score.coerceIn(10, 100)
         val status = when {
-            finalScore >= 80 -> "Sangat Sehat & Harmonis ❤️"
-            finalScore >= 60 -> "Kondisi Baik & Terkendali ✨"
-            else -> "Perlu Perhatian & Diskusi 💡"
+            finalScore >= 80 -> "Sangat Sehat & Harmonis"
+            finalScore >= 60 -> "Kondisi Baik & Terkendali"
+            else -> "Perlu Perhatian & Diskusi"
         }
 
         return FinancialHealthReport(

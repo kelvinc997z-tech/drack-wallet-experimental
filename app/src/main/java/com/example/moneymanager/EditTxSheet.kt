@@ -203,7 +203,7 @@ fun EditTransactionSheet(
         return
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = SheetSurface
@@ -221,7 +221,7 @@ fun EditTransactionSheet(
                 Button(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth().height(46.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
+                    colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton)
                 ) { Text(tr("Mengerti"), fontWeight = FontWeight.Bold) }
             }
         }

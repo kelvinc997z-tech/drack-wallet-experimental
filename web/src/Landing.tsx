@@ -5,7 +5,11 @@ import { initLandingMotion } from './landingMotion'
 import { AdaptiveHero } from './AdaptiveHero'
 import Lenis from 'lenis'
 import { tr } from './i18n'
-import { THEMES, APP_THEME_GROUPS, PICKER_THEMES, RAINBOW, customTheme, heroInk } from './data/themes'
+import { THEMES, APP_THEME_GROUPS as APP_GROUPS, PICKER_THEMES as APP_PICKER, MATRIKS, RAINBOW, customTheme, heroInk } from './data/themes'
+
+/** Etalase landing: tema aplikasi ditambah Titik Matriks (Android). */
+const APP_THEME_GROUPS = [...APP_GROUPS, 'Minimal'] as const
+const PICKER_THEMES = [...APP_PICKER, MATRIKS]
 import { pixelSky } from './pixelSky'
 import { useLocalWeather, nowHour } from './useLocalWeather'
 import { Mascot } from './components/Mascot'
@@ -68,7 +72,7 @@ function Shot({ src, alt, className = '', w }: { src: string; alt: string; class
 }
 
 const GALLERY: [string, string, string, boolean?][] = [
-  ['/shots/beranda.webp', 'Ringkasan', 'Total aset, aksi cepat, statistik bulan ini'],
+  ['/shots/beranda.webp', 'Ringkasan', 'Total aset, aksi cepat, statistik bulan ini, tema Titik Matriks'],
   ['/shots/transaksi.webp', 'Transaksi', 'Cari, ubah, atau hapus riwayat transaksi'],
   ['/shots/analisis.webp', 'Analisis', 'Proporsi kategori, tren, dan anggaran'],
   ['/shots/aset.webp', 'Rekening & kantong', 'Saldo tiap rekening dan kantong tabungan'],
@@ -144,7 +148,7 @@ function ThemeShowcase() {
   const [cBg, setCBg] = useState('#EFF5FF')
   const h = nowHour()
   const skyNight = h < 5.5 || h >= 19
-  const byId = (x: string) => THEMES.find((y) => y.id === x)!
+  const byId = (x: string) => [...THEMES, MATRIKS].find((y) => y.id === x)!
   const t = id === 'custom' ? customTheme(cAccent, cBg)
     : id === 'thumbelina' && night ? byId('thumbelinamalam')
     : id === 'alam' && skyNight ? byId('alammalam')
@@ -159,7 +163,7 @@ function ThemeShowcase() {
       <div className="mm-wrap mm-split-in">
         <div className="mm-copy">
           <h2 data-anim="up">{tr('Pilih tema')} {tr('sesukamu')}</h2>
-          <p className="mm-p">{tr('Mode terang, dua nada, atau gelap, plus tema: lucu, Thumbelina, Alam Live yang hidup mengikuti jam dan cuaca, Liquid Glass Penuh, sampai Tema Kustom dengan warnamu sendiri. {free} gratis, sisanya untuk DRACK Pro. Berlaku sama di aplikasi dan dasbor web.').replace('{free}', freeNames)}</p>
+          <p className="mm-p">{tr('Mode terang, dua nada, atau gelap, plus tema: lucu, Thumbelina, Alam Live yang hidup mengikuti jam dan cuaca, Liquid Glass Penuh, Titik Matriks, sampai Tema Kustom dengan warnamu sendiri. {free} gratis, sisanya untuk DRACK Pro. Berlaku sama di aplikasi dan dasbor web.').replace('{free}', freeNames)}</p>
           <div className="mm-tema-tabs" role="tablist">
             {APP_THEME_GROUPS.map((g) => <button key={g} type="button" role="tab" aria-selected={g === group} className={g === group ? 'on' : ''} onClick={() => pick(g)}>{tr(g)}</button>)}
           </div>
@@ -182,6 +186,7 @@ function ThemeShowcase() {
             </div>
           )}
           {id === 'alam' && <p className="mm-tema-note">{tr('Pagi, siang, senja, dan malam berganti sendiri mengikuti jam. Hujan dan mendung ikut cuaca di lokasimu.')}</p>}
+          {id === 'titik' && <p className="mm-tema-note">{tr('Layar hitam dengan huruf titik (font Doto) dan aksen merah. Tersedia di aplikasi Android, belum di dasbor web.')}</p>}
           {id === 'lgfull' && <p className="mm-tema-note">{tr('Semua kartu jadi kaca bening yang membiaskan wallpaper di belakangnya.')}</p>}
           {id === 'custom' && (
             <div className="mm-tema-pick">

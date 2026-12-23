@@ -52,13 +52,32 @@ object CustomThemeState {
     }
 }
 
+/** Warna pilihan pengguna dimudakan jadi pastel (terang kira-kira sama untuk semua warna); warna yang sudah muda dibiarkan. */
+internal fun pastelOf(c: Color): Color {
+    var k = 0f
+    while (k < 0.9f && androidx.compose.ui.graphics.lerp(c, Color.White, k).luminance() < 0.56f) k += 0.02f
+    return androidx.compose.ui.graphics.lerp(c, Color.White, k)
+}
+
+/** Warna pilihan pengguna dituakan sampai teks putih di atasnya terbaca (≥ 4,5:1). */
+internal fun deepOf(c: Color): Color {
+    var k = 0f
+    while (k < 0.9f && NavInk.contrast(Color.White, androidx.compose.ui.graphics.lerp(c, Color.Black, k)) < 4.6f) k += 0.02f
+    return androidx.compose.ui.graphics.lerp(c, Color.Black, k)
+}
+
+/**
+ * Terang: kartu saldo dan tombol pastel dengan teks tua sewarna. Gelap: keduanya tua dengan teks putih.
+ * Aksen (teks, ikon, chip) digeser seperlunya supaya terbaca di atas kartu.
+ */
 fun buildCustomTheme(accent: Color, bg: Color): ThemeDef {
     val dark = bg.luminance() < 0.5f
     val ink = if (dark) Color(0xFFF2F4F8) else Color(0xFF14181F)
     val card = if (dark) androidx.compose.ui.graphics.lerp(bg, Color.White, 0.08f) else androidx.compose.ui.graphics.lerp(bg, Color.White, 0.75f)
-    val ctaInk = if (accent.luminance() > 0.5f) Color(0xFF111111) else Color.White
-    return ThemeDef(CUSTOM_THEME_ID, "Tema Kustom", "Kustom", dark, false, null, null, null,
-        bg, card, ink, androidx.compose.ui.graphics.lerp(ink, bg, 0.45f), accent, accent, accent, ctaInk)
+    val fill = if (dark) deepOf(accent) else pastelOf(accent)
+    val ctaInk = if (dark) Color.White else NavInk.readable(androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.7f), fill, 7f)
+    return ThemeDef(CUSTOM_THEME_ID, "Kustom", "Kustom", dark, false, null, null, null,
+        bg, card, ink, androidx.compose.ui.graphics.lerp(ink, bg, 0.45f), NavInk.readable(accent, card, 4.6f), fill, fill, ctaInk)
 }
 
 private fun Color.hex() = "#%06X".format(toArgb() and 0xFFFFFF)

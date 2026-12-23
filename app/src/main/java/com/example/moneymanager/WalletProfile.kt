@@ -126,7 +126,7 @@ fun EditWalletNameDialog(onDismiss: () -> Unit, withAvatar: Boolean = false) {
             Button(
                 onClick = { save() },
                 shape = AppButtonShape,
-                colors = ButtonDefaults.buttonColors(containerColor = BankBlue, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = BankBlue, contentColor = BankOnPrimary),
                 modifier = Modifier.testTag("btn_save_wallet_name")
             ) { Text(tr("Simpan"), fontWeight = FontWeight.Bold) }
         },

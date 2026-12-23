@@ -15,6 +15,7 @@
         android:orientation="horizontal">
 
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -27,6 +28,7 @@
             android:textStyle="bold" />
 
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_month"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -42,6 +44,7 @@
     </LinearLayout>
 
     <TextView
+        android:fontFamily="@font/plusjakarta_bold"
         android:id="@+id/widget_balance"
         android:layout_width="match_parent"
         android:layout_height="34dp"
@@ -49,7 +52,6 @@
         android:autoSizeMaxTextSize="28sp"
         android:autoSizeMinTextSize="16sp"
         android:autoSizeTextType="uniform"
-        android:fontFamily="sans-serif-black"
         android:gravity="center_vertical"
         android:maxLines="1"
         android:text="Rp ••••••"
@@ -63,6 +65,7 @@
         android:orientation="horizontal">
 
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_income"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -74,6 +77,7 @@
             android:textStyle="bold" />
 
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_expense"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -94,6 +98,7 @@
         android:orientation="horizontal">
 
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_btn_income"
             android:layout_width="0dp"
             android:layout_height="36dp"
@@ -108,6 +113,7 @@
             android:textStyle="bold" />
 
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_btn_expense"
             android:layout_width="0dp"
             android:layout_height="36dp"

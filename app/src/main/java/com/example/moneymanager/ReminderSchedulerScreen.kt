@@ -120,7 +120,7 @@ fun ReminderSchedulerScreen(
                         AppIcon("🔔", size = 14.dp)
                         Text(
                             text = tr("Uji Coba"),
-                            color = Sky,
+                            color = NavInk.legible(Sky, 0.15f),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -135,6 +135,7 @@ fun ReminderSchedulerScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .cardBase(RoundedCornerShape(16.dp))
                         .clip(RoundedCornerShape(16.dp))
                         .background(Warn.copy(alpha = 0.12f))
                         .border(1.dp, Warn.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
@@ -149,7 +150,7 @@ fun ReminderSchedulerScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = tr("Izin Notifikasi Belum Aktif"),
-                                color = Warn,
+                                color = NavInk.legible(Warn),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
                             )
@@ -176,13 +177,13 @@ fun ReminderSchedulerScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().themeScrim(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AppIcon("✨", size = 16.dp)
-                        SectionTitle(tr("Rekomendasi dari Riwayat Transaksi"))
+                        SectionTitle(tr("Rekomendasi dari Riwayat Transaksi"), scrim = false)
                     }
                 }
                 GlassCard(Modifier.fillMaxWidth()) {
@@ -215,6 +216,7 @@ fun ReminderSchedulerScreen(
                         Box(
                             modifier = Modifier
                                 .width(220.dp)
+                                .cardBase(RoundedCornerShape(18.dp))
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(Hairline.copy(alpha = 0.08f))
                                 .border(1.dp, Hairline.copy(alpha = 0.15f), RoundedCornerShape(18.dp))
@@ -235,7 +237,7 @@ fun ReminderSchedulerScreen(
                                     ) {
                                         Text(
                                             text = cat.name.take(1),
-                                            color = cat.color,
+                                            color = NavInk.legible(cat.color, 0.2f),
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp
                                         )
@@ -249,7 +251,7 @@ fun ReminderSchedulerScreen(
                                     ) {
                                         Text(
                                             text = "${sug.occurrenceCount}x tercatat",
-                                            color = Sky,
+                                            color = NavInk.legible(Sky, 0.2f),
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.SemiBold
                                         )
@@ -267,7 +269,7 @@ fun ReminderSchedulerScreen(
 
                                 Text(
                                     text = sug.estimatedAmount.rp(),
-                                    color = Mint,
+                                    color = appExpenseColor(),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -284,7 +286,7 @@ fun ReminderSchedulerScreen(
                                         .height(34.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = Sky.copy(alpha = 0.2f),
-                                        contentColor = Sky
+                                        contentColor = NavInk.legible(Sky, 0.2f)
                                     ),
                                     shape = AppChipShape,
                                     contentPadding = PaddingValues(0.dp)
@@ -303,16 +305,18 @@ fun ReminderSchedulerScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
+                    .padding(top = 8.dp)
+                    .themeScrim(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                SectionTitle(tr("Daftar Pengingat Aktif ({0})", reminders.size))
+                SectionTitle(tr("Daftar Pengingat Aktif ({0})", reminders.size), modifier = Modifier.weight(1f), scrim = false)
+                Spacer(Modifier.width(8.dp))
 
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Sky)
+                        .background(ButtonFill)
                         .clickable {
                             selectedPreset = null
                             showCreateSheet = true
@@ -321,7 +325,7 @@ fun ReminderSchedulerScreen(
                         .testTag("btn_create_reminder"),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(tr("+ Buat Baru"), color = OnSky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("+ Buat Baru"), color = OnButton, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -364,7 +368,7 @@ fun ReminderSchedulerScreen(
 
     // Modal Bottom Sheet: Create or Configure Reminder
     if (showCreateSheet) {
-        ModalBottomSheet(
+        AppBottomSheet(
             onDismissRequest = {
                 showCreateSheet = false
                 selectedPreset = null
@@ -392,7 +396,7 @@ fun ReminderSchedulerScreen(
 
     // Transaction Picker Sheet (Select any stored transaction from history)
     if (showTxPickerSheet) {
-        ModalBottomSheet(
+        AppBottomSheet(
             onDismissRequest = { showTxPickerSheet = false },
             containerColor = SheetSurface
         ) {
@@ -461,7 +465,7 @@ fun ReminderSchedulerScreen(
                                                 .background(cat.color.copy(alpha = 0.2f)),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Text(cat.name.take(1), color = cat.color, fontWeight = FontWeight.Bold)
+                                            Text(cat.name.take(1), color = NavInk.legible(cat.color, 0.2f), fontWeight = FontWeight.Bold)
                                         }
                                         Column {
                                             Text(
@@ -479,7 +483,7 @@ fun ReminderSchedulerScreen(
                                     }
                                     Text(
                                         text = tx.amount.rp(),
-                                        color = Coral,
+                                        color = appExpenseColor(),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp
                                     )
@@ -528,6 +532,7 @@ fun ReminderItemCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .cardBase(shape)
             .clip(shape)
             .background(if (reminder.isEnabled) Hairline.copy(alpha = 0.08f) else Hairline.copy(alpha = 0.03f))
             .border(
@@ -553,7 +558,7 @@ fun ReminderItemCard(
                 ) {
                     Text(
                         text = cat.name.take(1),
-                        color = if (reminder.isEnabled) cat.color else Dim,
+                        color = if (reminder.isEnabled) NavInk.legible(cat.color, 0.25f) else Dim,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     )
@@ -570,7 +575,7 @@ fun ReminderItemCard(
                     )
                     Text(
                         text = reminder.amount.rp(),
-                        color = if (reminder.isEnabled) Mint else Dim,
+                        color = if (reminder.isEnabled) appExpenseColor() else Dim,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
                     )
@@ -606,7 +611,7 @@ fun ReminderItemCard(
                     AppIcon("⏰", size = 14.dp)
                     Text(
                         text = frequencyText,
-                        color = if (reminder.isEnabled) Sky else Dim,
+                        color = if (reminder.isEnabled) NavInk.legible(Sky, 0.1f) else Dim,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -615,7 +620,7 @@ fun ReminderItemCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = "Tes",
-                        color = Sky,
+                        color = NavInk.legible(Sky, 0.1f),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
@@ -625,7 +630,7 @@ fun ReminderItemCard(
                     )
                     Text(
                         text = tr("Hapus"),
-                        color = Coral,
+                        color = NavInk.legible(Coral),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
@@ -888,13 +893,13 @@ fun ReminderFormSheet(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(if (isDaySelected) Sky else Hairline.copy(alpha = 0.08f))
+                                .background(if (isDaySelected) ButtonFill else Hairline.copy(alpha = 0.08f))
                                 .clickable { selectedDayOfMonth = day },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "$day",
-                                color = if (isDaySelected) OnSky else Ink,
+                                color = if (isDaySelected) OnButton else Ink,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
@@ -922,13 +927,13 @@ fun ReminderFormSheet(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(if (isDaySelected) Sky else Hairline.copy(alpha = 0.08f))
+                                .background(if (isDaySelected) ButtonFill else Hairline.copy(alpha = 0.08f))
                                 .clickable { selectedDayOfWeek = dInt },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = dName,
-                                color = if (isDaySelected) OnSky else Ink,
+                                color = if (isDaySelected) OnButton else Ink,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
@@ -1033,8 +1038,8 @@ fun ReminderFormSheet(
                 .height(48.dp)
                 .testTag("btn_save_reminder"),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Sky,
-                contentColor = OnSky,
+                containerColor = ButtonFill,
+                contentColor = OnButton,
                 disabledContainerColor = Hairline.copy(alpha = 0.08f),
                 disabledContentColor = Dim
             ),

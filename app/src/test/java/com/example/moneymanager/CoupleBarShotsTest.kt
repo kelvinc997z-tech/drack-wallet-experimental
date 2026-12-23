@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -19,7 +20,6 @@ import com.example.data.model.GroceryItem
 import com.example.data.model.SerumaConstants
 import com.example.data.model.SharedTransaction
 import com.example.data.model.CoupleWallet
-import com.example.ui.screens.CoupleBottomBar
 import com.example.ui.screens.CoupleCollaborationScreen
 import com.example.ui.screens.CoupleDest
 import com.example.ui.screens.CoupleNavState
@@ -72,7 +72,21 @@ class CoupleBarShotsTest {
     @Test fun menu() = run(false, "couple-menu-terang", CoupleDest.HOME, true)
     @Test fun berandaThumb() = run(false, "couple-beranda-thumbelina", CoupleDest.HOME, false, thumb = true)
 
-    private fun run(dark: Boolean, file: String, dest: CoupleDest, menuOpen: Boolean, thumb: Boolean = false) {
+    /** Efek kaca mati: kartu dan tombol cepat Berdua padat, gambar latar tidak tembus. */
+    @Test fun berandaThumbPolos() {
+        run(false, "couple-beranda-thumbelina-polos", CoupleDest.HOME, false, thumb = true, glass = false) { bmp ->
+            val card = ThemeState.theme!!.card.toArgb()
+            for (tag in listOf("card_paired", "home_balance", "home_qa_add")) {
+                val b = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+                val y = b.center.y.toInt()
+                // Beberapa titik di tepi kiri kartu (di luar isi) harus persis warna kartu
+                assertTrue("$tag masih tembus pandang", listOf(0.02f, 0.03f).all { f -> bmp.getPixel((b.left + b.width * f + 6).toInt(), y) == card })
+            }
+        }
+    }
+
+    private fun run(dark: Boolean, file: String, dest: CoupleDest, menuOpen: Boolean, thumb: Boolean = false, glass: Boolean = true, check: (Bitmap) -> Unit = {}) {
+        AppPrefs.init(app); AppPrefs.chooseGlassFx(glass)
         ThemeState.init(app)
         ThemeState.setMode(app, if (dark) "dark" else "light")
         if (thumb) ThemeState.setCustom(app, THEMES.first { it.id == "thumbelina" })
@@ -93,7 +107,7 @@ class CoupleBarShotsTest {
                                     onInvitePartnerClick = {}, wallets = wallets, nav = nav, externalNav = true
                                 )
                                 CardDealMenu(visible = menuOpen, currentTab = -1, onDismiss = {}, onSelect = {}, items = coupleMenuItems())
-                                CoupleBottomBar(menuOpen = menuOpen, onMenuClick = {}, onTabPicked = {}, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+                                com.example.moneymanager.CoupleGlassNav(menuOpen = menuOpen, onMenuClick = {}, onTabPicked = {}, solid = !glass, backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop(), modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
                             }
                         }
                     }
@@ -106,6 +120,7 @@ class CoupleBarShotsTest {
             val dir = File(System.getProperty("slim.shots.dir") ?: "build/slim-shots").apply { mkdirs() }
             File(dir, "$file.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             assertTrue(File(dir, "$file.png").length() > 0)
-        } finally { ThemeState.setMode(app, "dark") }
+            check(bmp)
+        } finally { AppPrefs.chooseGlassFx(true); ThemeState.setMode(app, "dark") }
     }
 }

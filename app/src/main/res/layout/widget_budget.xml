@@ -9,6 +9,7 @@
     android:padding="14dp">
 
     <TextView
+        android:fontFamily="@font/plusjakarta_bold"
         android:id="@+id/widget_b_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -20,6 +21,7 @@
         android:textStyle="bold" />
 
     <TextView
+        android:fontFamily="@font/plusjakarta_bold"
         android:id="@+id/widget_b_spent"
         android:layout_width="match_parent"
         android:layout_height="30dp"
@@ -27,7 +29,6 @@
         android:autoSizeMaxTextSize="22sp"
         android:autoSizeMinTextSize="14sp"
         android:autoSizeTextType="uniform"
-        android:fontFamily="sans-serif-black"
         android:gravity="center_vertical"
         android:maxLines="1"
         android:text="Rp ••••••"
@@ -35,6 +36,7 @@
         android:textSize="22sp" />
 
     <TextView
+        android:fontFamily="@font/plusjakarta_medium"
         android:id="@+id/widget_b_limit"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -64,6 +66,7 @@
         android:visibility="gone" />
 
     <TextView
+        android:fontFamily="@font/plusjakarta_bold"
         android:id="@+id/widget_b_left"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

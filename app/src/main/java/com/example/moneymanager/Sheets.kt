@@ -12,6 +12,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -132,7 +138,10 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
                     }
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                Text(tr("Pilih Tanggal 📅"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(tr("Pilih Tanggal"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    AppIcon("📅", tint = Sky, size = 13.dp)
+                }
             }
         }
 
@@ -148,7 +157,7 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
         Button(
             enabled = ok, modifier = Modifier.fillMaxWidth().height(AppButtonHeight),
             shape = AppButtonShape,
-            colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
+            colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton),
             onClick = {
                 if (type == 2) {
                     vm.transfer(from!!, to!!, amt, dateMillis, note)
@@ -190,7 +199,7 @@ fun PocketSheet(s: UiState, vm: MainViewModel, mode: String, pocket: PocketUi?, 
         Button(
             enabled = ok, modifier = Modifier.fillMaxWidth().height(AppButtonHeight),
             shape = AppButtonShape,
-            colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
+            colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton),
             onClick = {
                 if (mode == "new") vm.addPocket(name, amt, icon) else vm.movePocket(pocket!!.p, acc!!, amt, mode == "in")
                 onDone()
@@ -205,9 +214,26 @@ fun AccountDetailSheet(
     balance: Long,
     s: UiState,
     vm: MainViewModel,
-    onEditAccount: () -> Unit,
+    onEditAccount: () -> Unit = {},
     onDone: () -> Unit
 ) {
+    // Selalu tampilkan data terbaru rekening ini (mis. setelah diubah lewat tombol Ubah Rekening di bawah)
+    val live = (s.accounts + s.archivedAccounts).firstOrNull { it.first.id == account.id }
+    @Suppress("NAME_SHADOWING") val account = live?.first ?: account
+    @Suppress("NAME_SHADOWING") val balance = live?.second ?: balance
+    // Ubah Rekening langsung membuka formulir rekening INI di atas lembar detail (bukan daftar Kelola Rekening);
+    // setelah disimpan, lembar detail tetap terbuka dengan data baru. Diarsipkan atau dihapus: lembar ditutup.
+    var editingAccount by remember { mutableStateOf(false) }
+    val creditCards by vm.creditCards.collectAsState()
+    if (editingAccount) AccountDialog(
+        existing = account,
+        otherNames = (s.accounts + s.archivedAccounts).map { it.first.name }.filter { !it.equals(account.name, true) },
+        onDismiss = { editingAccount = false },
+        onSave = { name, init, type, icon, cr -> vm.updateAccount(account.id, name, init, type, icon, cr); editingAccount = false },
+        existingCard = creditCards.firstOrNull { it.accountId == account.id },
+        onArchiveToggle = { vm.setAccountArchived(account.id, !account.isArchived); editingAccount = false; onDone() },
+        onDelete = { vm.deleteAccount(account.id); editingAccount = false; onDone() }
+    )
     val allDbTxs by vm.allTransactions.collectAsState()
     var viewAllTime by remember { mutableStateOf(false) } // false: bulan terpilih, true: semua di database
     var editingTx by remember { mutableStateOf<TxEntity?>(null) }
@@ -251,7 +277,7 @@ fun AccountDetailSheet(
                         .background(Sky.copy(alpha = 0.2f))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
-                    Text(tr("Jenis: {0}", accType.title), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Jenis: {0}", accType.title), color = NavInk.legible(Sky, 0.2f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Box(
@@ -259,10 +285,8 @@ fun AccountDetailSheet(
                     .clip(RoundedCornerShape(10.dp))
                     .background(Hairline.copy(alpha = 0.08f))
                     .border(1.dp, Hairline.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
-                    .clickable {
-                        onDone()
-                        onEditAccount()
-                    }
+                    .clickable { editingAccount = true }
+                    .testTag("account_detail_edit")
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
                 Text(tr("Ubah Rekening"), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Medium)
@@ -272,7 +296,7 @@ fun AccountDetailSheet(
         // Summary Card
         GlassCard(Modifier.fillMaxWidth()) {
             Text(tr("Saldo Saat Ini"), color = Dim, fontSize = 11.sp)
-            Text(balance.rp(), color = if (balance >= 0) Mint else Coral, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(balance.rp(), color = if (balance >= 0) appIncomeColor() else appExpenseColor(), fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
@@ -287,29 +311,19 @@ fun AccountDetailSheet(
             }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(tr("Total Masuk: + {0}", totalIn.rp()), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                Text(tr("Total Keluar: - {0}", totalOut.rp()), color = appExpenseColor(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text(dotShort(tr("Total Masuk: + {0}", totalIn.rp())), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text(dotShort(tr("Total Keluar: - {0}", totalOut.rp())), color = appExpenseColor(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
             }
         }
 
-        // Filter Toggle: Bulan Ini vs Semua Riwayat Database
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SectionTitle(tr("Riwayat Transaksi"), scrim = false)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                AppChip(text = tr("Bulan Ini"), selected = !viewAllTime) { viewAllTime = false }
-                AppChip(text = tr("Semua Database"), selected = viewAllTime) { viewAllTime = true }
-            }
-        }
+        // Judul riwayat dengan jarak lega dari kartu saldo; rentang dipilih lewat satu tombol bermenu di kanan
+        HistoryHeader(tr("Riwayat Transaksi"), allTime = viewAllTime) { viewAllTime = it }
 
         if (accountTxs.isEmpty()) {
             EmptyState(
                 icon = "🧾",
                 title = if (viewAllTime) tr("Belum ada transaksi tersimpan untuk rekening ini di database")
-                        else tr("Belum ada transaksi di bulan ini. Ketuk 'Semua Database' untuk melihat riwayat lengkap.")
+                        else tr("Belum ada transaksi di bulan ini. Pilih 'Semua waktu' di kanan atas untuk melihat riwayat lengkap.")
             )
         } else {
             Column(
@@ -325,5 +339,38 @@ fun AccountDetailSheet(
         }
 
         AppPrimaryButton(text = tr("Tutup"), onClick = onDone, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+
+/**
+ * Judul riwayat di rincian rekening: jarak lega dari kartu di atasnya, judul di kiri, dan satu tombol rentang
+ * ("Bulan ini" / "Semua waktu") dengan panah menu di kanan. Judul memendek sendiri bila layar sempit,
+ * jadi keduanya tidak pernah bertabrakan.
+ */
+@Composable
+fun HistoryHeader(title: String, allTime: Boolean, onChange: (Boolean) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Spacer(Modifier.height(10.dp))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).padding(end = 12.dp)) { SectionTitle(title, scrim = false) }
+        Box {
+            Row(
+                Modifier.chipSurface(true, Sky)
+                    .pressScale(onClick = { menu = true })
+                    .semantics { role = androidx.compose.ui.semantics.Role.DropdownList; contentDescription = tr("Rentang riwayat: {0}", if (allTime) tr("Semua waktu") else tr("Bulan Ini")) }
+                    .testTag("history_range")
+                    .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(if (allTime) tr("Semua waktu") else tr("Bulan Ini"), color = chipLabel(true, Sky), fontSize = AppType.label, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = chipLabel(true, Sky), modifier = Modifier.size(18.dp))
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = DialogSurface) {
+                DropdownMenuItem(text = { Text(tr("Bulan Ini"), fontWeight = if (!allTime) FontWeight.Bold else FontWeight.Normal) }, modifier = Modifier.testTag("history_range_month"), onClick = { menu = false; onChange(false) })
+                DropdownMenuItem(text = { Text(tr("Semua waktu"), fontWeight = if (allTime) FontWeight.Bold else FontWeight.Normal) }, modifier = Modifier.testTag("history_range_all"), onClick = { menu = false; onChange(true) })
+            }
+        }
     }
 }

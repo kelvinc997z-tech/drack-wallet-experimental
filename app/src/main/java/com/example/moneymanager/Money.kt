@@ -16,14 +16,29 @@ object Money {
     fun decimals(code: String) = if (code == "IDR" || code == "JPY") 0 else 2
 
     /** Format rupiah lama: "Rp 1.234" / "-Rp 1.234". */
-    fun idr(v: Long): String = (if (v < 0) "-" else "") + "Rp " + NumberFormat.getNumberInstance(Locale("id", "ID")).format(kotlin.math.abs(v))
+    fun idr(v: Long): String = (if (v < 0) "-" else "") + "Rp " + dots(kotlin.math.abs(v))
+
+    /** Pemisah ribuan titik, "1234567" menjadi "1.234.567". Ditulis sendiri karena dipakai di tiap baris dan tiap frame hitungan saldo. */
+    fun dots(v: Long): String {
+        val t = v.toString(); val sign = if (v < 0) 1 else 0; val n = t.length - sign
+        if (n <= 3) return t
+        val b = StringBuilder(t.length + n / 3)
+        for (i in t.indices) { if (i > sign && (t.length - i) % 3 == 0) b.append('.'); b.append(t[i]) }
+        return b.toString()
+    }
+
+    /** Pemformat angka Indonesia per jumlah desimal, dibuat sekali per utas (membuatnya mahal, dan tidak aman dipakai bersama antar utas). */
+    private val formats = object : ThreadLocal<HashMap<Int, NumberFormat>>() { override fun initialValue() = HashMap<Int, NumberFormat>() }
+    internal fun numberFormat(min: Int, max: Int): NumberFormat = formats.get()!!.getOrPut(min * 100 + max) {
+        NumberFormat.getNumberInstance(Locale("id", "ID")).apply { minimumFractionDigits = min; maximumFractionDigits = max }
+    }
 
     /** idr dalam mata uang [code] dengan kurs [rate] (rupiah per unit); kurs tidak ada/≤0 atau IDR → rupiah. */
     fun format(v: Long, code: String, rate: Double?): String {
         if (code == "IDR" || rate == null || !(rate > 0)) return idr(v)
         val d = decimals(code)
         val x = BigDecimal.valueOf(kotlin.math.abs(v)).divide(BigDecimal.valueOf(rate), d, RoundingMode.HALF_UP)
-        val nf = NumberFormat.getNumberInstance(Locale("id", "ID")).apply { minimumFractionDigits = d; maximumFractionDigits = d }
+        val nf = numberFormat(d, d)
         return (if (v < 0 && x.signum() != 0) "-" else "") + symbol(code) + " " + nf.format(x)
     }
 }

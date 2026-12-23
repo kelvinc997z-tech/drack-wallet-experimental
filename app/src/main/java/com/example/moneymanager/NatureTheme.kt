@@ -25,16 +25,20 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.asCoroutineDispatcher
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -85,6 +89,8 @@ object NatureWeather {
     }
 
     fun tick() { minuteTick = System.currentTimeMillis() / 60000 }
+    /** Hanya untuk tes: paksa adegan dibangun ulang. */
+    internal fun bumpForTest() { minuteTick++ }
 
     @SuppressLint("MissingPermission")
     private fun location(context: Context): Pair<Double, Double> {
@@ -176,7 +182,35 @@ private fun rnd(i: Int, k: Int): Float {
 private val CLOUD_PUFFS = listOf(Triple(0f, 0f, 1f), Triple(0.8f, 0.1f, 0.8f), Triple(-0.8f, 0.15f, 0.7f), Triple(0.3f, -0.45f, 0.75f))
 
 /** Dibekukan saat layar digulir agar gulir tetap mulus (lihat GlassBackground). */
-object NatureMotion { var scrolling by mutableStateOf(false) }
+object NatureMotion {
+    var scrolling by mutableStateOf(false)
+    /** Hitungan gambar ulang adegan dan total waktunya (ns), untuk tes kinerja. */
+    @JvmField var draws = 0
+    @JvmField var drawNs = 0L
+    /** Satu utas latar berprioritas rendah khusus adegan Alam, supaya tidak berebut CPU dengan utas UI. */
+    val renderDispatcher: kotlinx.coroutines.CoroutineDispatcher by lazy {
+        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread({ android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND); r.run() }, "alam-adegan").apply { isDaemon = true }
+        }.asCoroutineDispatcher()
+    }
+}
+
+/** Salinan buram adegan Alam (kecil, lebar 72 piksel) untuk alas judul dan lembar; dibuat di utas latar, sekitar 2x per detik. */
+internal object NatureScene {
+    private val state = mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    val blurred: androidx.compose.runtime.State<androidx.compose.ui.graphics.ImageBitmap?> get() = state
+
+    fun blur(src: androidx.compose.ui.graphics.ImageBitmap): androidx.compose.ui.graphics.ImageBitmap? = runCatching {
+        val w = 72; val h = (72f * src.height / src.width).toInt().coerceAtLeast(1)
+        val small = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(small).drawBitmap(src.asAndroidBitmap(), null, android.graphics.Rect(0, 0, w, h), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        val px = IntArray(w * h); small.getPixels(px, 0, w, 0, 0, w, h)
+        small.setPixels(WallpaperBlur.blur(px, w, h, 2.2f), 0, w, 0, 0, w, h)
+        small.asImageBitmap()
+    }.getOrNull()
+
+    fun publish(b: androidx.compose.ui.graphics.ImageBitmap?) { if (b != null) state.value = b }
+}
 
 /** Lanskap alam hidup sebagai latar penuh layar. */
 @Composable
@@ -188,7 +222,13 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
     // 15 fps (langkah 2 dari skala 30) dan berhenti saat digulir: awan/burung bergerak lambat, jadi tidak terlihat; kaca tidak diburamkan ulang tiap frame.
     val frozenAt = remember { intArrayOf(0) }
     val tick = remember { androidx.compose.runtime.derivedStateOf { if (NatureMotion.scrolling) frozenAt[0] else ((tRaw.value * 30f).toInt() / 2 * 2).also { frozenAt[0] = it } } }
-    val hour = NatureWeather.hour
+    // Pilihan manual terang/gelap menang atas jam: adegan memakai jam malam/siang yang sesuai, bukan hanya diwarnai
+    val hourNow = NatureWeather.hour
+    val hour = when (NatureWeather.manualNight) {
+        true -> if (hourNow in 5.75f..18.25f) 21.5f else hourNow
+        false -> if (hourNow in 5.75f..18.25f) hourNow else 11f
+        null -> hourNow
+    }
     val night = NatureWeather.night
     val over = NatureWeather.overcast
     val rain = NatureWeather.isRain(); val snow = NatureWeather.isSnow(); val fog = NatureWeather.isFog(); val storm = NatureWeather.isStorm()
@@ -230,21 +270,29 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
         }
         pts.shuffle(java.util.Random(5)); pts.take(260).toIntArray()
     }
-    val pixHolder = remember { arrayOfNulls<androidx.compose.ui.graphics.ImageBitmap>(1) }
-    val drawer = remember { androidx.compose.ui.graphics.drawscope.CanvasDrawScope() }
-    Canvas(modifier) {
-        val t = tick.value / 30f
-        val sw0 = size.width; val sh0 = size.height
-        if (sw0 < 1f) return@Canvas
+    // Adegan digambar di utas latar (bukan utas UI) ke dua bitmap kecil bergantian; utas UI hanya menempel bitmap jadi.
+    // Dulu tiap gambar ulang (15x/detik plus tiap gerak sensor) memakan utas UI, jadi gulir dan sentuhan tersendat.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val front = remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var viewSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val code = NatureWeather.code
+    androidx.compose.runtime.LaunchedEffect(viewSize, hour, night, over, rain, snow, fog, storm, code, hasSensor) {
+        val sw0 = viewSize.width.toFloat(); val sh0 = viewSize.height.toFloat()
+        if (sw0 < 1f || sh0 < 1f) return@LaunchedEffect
         // Seluruh adegan digambar di kanvas kecil (lebar 288 piksel, seperti pixel art) lalu diperbesar tanpa penghalusan.
         val pw = 288; val ph = (288f * sh0 / sw0).toInt().coerceAtLeast(1)
-        val pix = pixHolder[0]?.takeIf { it.width == pw && it.height == ph } ?: androidx.compose.ui.graphics.ImageBitmap(pw, ph).also { pixHolder[0] = it }
-        val pc = androidx.compose.ui.graphics.Canvas(pix)
-        drawer.draw(this, layoutDirection, pc, Size(pw.toFloat(), ph.toFloat())) {
+        val bufs = arrayOf(androidx.compose.ui.graphics.ImageBitmap(pw, ph), androidx.compose.ui.graphics.ImageBitmap(pw, ph))
+        var back = 0
+        val drawer = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
+        fun render(pix: androidx.compose.ui.graphics.ImageBitmap, tk: Int, tiltXv: Float, tiltYv: Float) {
+                val t0 = System.nanoTime()
+                val t = tk / 30f
+                val pc = androidx.compose.ui.graphics.Canvas(pix)
+                drawer.draw(density, androidx.compose.ui.unit.LayoutDirection.Ltr, pc, Size(pw.toFloat(), ph.toFloat())) {
         drawRect(Color.Transparent, blendMode = androidx.compose.ui.graphics.BlendMode.Clear)
         val w = size.width; val h = size.height
-        val tx = if (hasSensor) tiltX else sin(t * 0.12f) * 0.45f
-        val ty = if (hasSensor) tiltY else 0f
+        val tx = if (hasSensor) tiltXv else sin(t * 0.12f) * 0.45f
+        val ty = if (hasSensor) tiltYv else 0f
         fun DrawScope.layer(depth: Float, block: DrawScope.() -> Unit) = translate(tx * depth * w * 0.04f, ty * depth * h * 0.02f) { block() }
         scale(1.16f, Offset(w / 2f, h / 2f)) {
         val (top0, bot0) = skyAt(hour)
@@ -283,7 +331,7 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
         }
 
         // Awan melayang
-        val clouds = (2 + (over * 7).toInt() + if (NatureWeather.code in 1..3) 1 else 0).coerceAtMost(10)
+        val clouds = (2 + (over * 7).toInt() + if (code in 1..3) 1 else 0).coerceAtMost(10)
         val cloudCol = if (night) lerp(Color(0xFF8F9BC0), Color(0xFF3A4258), over) else lerp(Color.White, Color(0xFF9AA3B2), over * 0.8f)
         for (i in 0 until clouds) {
             val sp = 6f + rnd(i, 5) * 10f
@@ -402,6 +450,25 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
         }
         }
         }
-        drawImage(pix, dstOffset = androidx.compose.ui.unit.IntOffset.Zero, dstSize = androidx.compose.ui.unit.IntSize(sw0.toInt(), sh0.toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
+                NatureMotion.draws++; NatureMotion.drawNs += System.nanoTime() - t0
+        }
+        // Gambar pertama langsung (supaya latar tidak kosong sekejap); berikutnya di utas latar.
+        var first = true
+        var count = 1
+        androidx.compose.runtime.snapshotFlow { Triple(tick.value, tiltX, tiltY) }
+            .collect { (tk, tx, ty) ->
+                val pix = bufs[back]
+                // Adegan bergerak pelan, jadi salinan buramnya cukup diperbarui tiap 8 gambar
+                val soft = if (first) { render(pix, tk, tx, ty); NatureScene.blur(pix) }
+                    else withContext(NatureMotion.renderDispatcher) { render(pix, tk, tx, ty); if (count % 8 == 0) NatureScene.blur(pix) else null }
+                first = false; count++
+                front.value = pix
+                NatureScene.publish(soft)
+                back = 1 - back
+            }
+    }
+    Canvas(modifier.onSizeChanged { viewSize = it }) {
+        val pix = front.value ?: return@Canvas
+        drawImage(pix, dstOffset = androidx.compose.ui.unit.IntOffset.Zero, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
     }
 }

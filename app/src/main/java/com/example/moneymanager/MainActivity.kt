@@ -9,10 +9,13 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,40 +42,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-class MainActivity : FragmentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        CloudBackupWorker.sync(applicationContext, CloudBackup.autoEnabled(applicationContext))
-
-        // Lock window display to stable 60Hz and hardware acceleration for zero-jank scrolling
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            window.attributes.preferredRefreshRate = 60f
-        }
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
-        )
-
-        // Sembunyikan saldo dari layar "aplikasi terbaru" bila kunci biometrik ATAU PIN aktif
-        if (com.example.security.BiometricAuthManager.isBiometricLockEnabled(this) || com.example.security.AppPinManager.isSet(this)) {
-            window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
-        }
-        ThemeState.init(this)
-        // Tautan undangan Ruang Pasangan (drack.site/join?code=...); tidak diproses ulang saat Activity dibuat ulang
-        if (savedInstanceState == null) CoupleInviteLink.handle(intent)
-        setContent {
-            DrackWalletApp()
-        }
-    }
-
-    override fun onNewIntent(intent: android.content.Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        CoupleInviteLink.handle(intent)
-    }
-}
-
 @Composable
 fun DrackWalletApp(vm: MainViewModel = viewModel()) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -95,25 +64,27 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
         val c = custom
         val base = if (c.dark) darkColorScheme() else lightColorScheme()
         base.copy(
-            primary = c.cta, onPrimary = c.ctaInk, secondary = c.accent, secondaryContainer = c.accent.copy(alpha = 0.16f).compositeOver(c.card), onSecondaryContainer = c.ink,
+            primary = c.accent, onPrimary = OnSky, secondary = c.accent, secondaryContainer = c.accent.copy(alpha = 0.16f).compositeOver(c.card), onSecondaryContainer = c.ink,
             background = c.bg, onBackground = c.ink, surface = c.card, onSurface = c.ink,
             surfaceVariant = c.ink.copy(alpha = 0.06f).compositeOver(c.card), onSurfaceVariant = c.dim, outline = c.ink.copy(alpha = 0.2f)
         )
     } else if (isDark) {
+        // Embun gelap: grafit sage, permukaan grafit, tombol gading
         darkColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Sky, secondaryContainer = Color(0xFF241F3A), onSecondaryContainer = Color.White,
-            tertiary = Mint, background = BankBg, onBackground = Color.White,
-            surface = BankSurface, onSurface = Color.White,
-            surfaceVariant = Color(0xFF1C222D), onSurfaceVariant = Dim, outline = Color(0xFF3A4352)
+            secondary = Sky, secondaryContainer = Color(0xFF1F2A24), onSecondaryContainer = Fresh.DarkInk,
+            tertiary = Mint, background = BankBg, onBackground = Fresh.DarkInk,
+            surface = BankSurface, onSurface = Fresh.DarkInk,
+            surfaceVariant = Color(0xFF212622), onSurfaceVariant = Dim, outline = Color(0xFF2E3430)
         )
     } else {
+        // Embun terang: latar sage kalem, kartu kaca putih, tombol tinta berteks putih
         lightColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Color(0xFF6D4AE8), secondaryContainer = Color(0xFFECE6FC), onSecondaryContainer = Color(0xFF4C2FB0),
-            tertiary = Color(0xFF059669), background = Color(0xFFF8FAFC), onBackground = Color(0xFF0F172A),
-            surface = Color.White, onSurface = Color(0xFF0F172A),
-            surfaceVariant = Color(0xFFF1F5F9), onSurfaceVariant = Color(0xFF475569), outline = Color(0xFFCBD5E1)
+            secondary = Fresh.LightAccent, secondaryContainer = Color(0xFFE3ECE5), onSecondaryContainer = Color(0xFF22382B),
+            tertiary = Color(0xFF0E7A4F), background = Fresh.LightBg, onBackground = Fresh.LightInk,
+            surface = Fresh.LightSurface, onSurface = Fresh.LightInk,
+            surfaceVariant = Fresh.LightSubtle, onSurfaceVariant = Fresh.LightDim, outline = Fresh.LightOutline
         )
     }
 
@@ -123,7 +94,7 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
         if (currency != "IDR") runCatching { Holdings.fetch(context, listOf("fx:$currency")) }.onSuccess { (q, at) -> AppPrefs.saveFx(q, at) }
     }
     CompositionLocalProvider(LocalIsDark provides isDark) {
-        MaterialTheme(colorScheme = colorScheme) {
+        MaterialTheme(colorScheme = colorScheme, typography = appTypography()) {
           // Status DRACK Pro mengikuti akun yang masuk; dialog upgrade untuk seluruh aplikasi
           val proUser by vm.user.collectAsState()
           LaunchedEffect(proUser?.uid) { Pro.load(context, proUser?.uid) }
@@ -286,6 +257,11 @@ fun AppRoot(
     // 0: Beranda, 1: Mutasi, 2: Analisis (Visualisasi & AI Gemini), 3: Kantong, 4: Catat Transaksi, 5: Akun, 6: Pengingat,
     // 7: Ruang Pasangan, 8: Daftar, 9: DeFi, 10: Utang & Piutang
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val spaceDuration = if (reduceMotion) 0 else (TabHost.ENTER_MS * AppPrefs.animScale).toInt()
+    val spacePosition = animateFloatAsState(
+        if (tab == 7 && Pro.isPro) 1f else 0f,
+        tween(spaceDuration, easing = EaseInOutMove), label = "spacePosition"
+    )
     // Riwayat layar: tombol Back kembali ke layar SEBELUMNYA (bukan langsung ke Beranda). Beranda = akar.
     var tabHistory by rememberSaveable { mutableStateOf("") }
     fun go(t: Int) {
@@ -337,7 +313,6 @@ fun AppRoot(
         go(4)
     }
     // Accent bar dari tombol + di Beranda (berisi menu DeFi Wallet)
-    var quickBarOpen by remember { mutableStateOf(false) }
     // Menu kartu (efek card deal) dari tombol Menu di tab bawah
     var navMenuOpen by remember { mutableStateOf(false) }
 
@@ -389,14 +364,13 @@ fun AppRoot(
         } else {
             Box(Modifier.fillMaxSize().statusBarsPadding()) {
               CompositionLocalProvider(LocalHazeState provides (if (useBlur) hazeState else null)) {
-                AnimatedContent(
-                    targetState = tab,
-                    modifier = Modifier.fillMaxSize().layerBackdrop(navBackdrop).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
-                    transitionSpec = {
-                        if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
-                        else { val k = AppPrefs.animScale; (fadeIn(tween((240 * k).toInt())) + slideInVertically(tween((280 * k).toInt())) { it / 24 }) togetherWith fadeOut(tween((120 * k).toInt())) }
-                    },
-                    label = "tabTransition"
+                // Pindah layar: layar utama tetap hidup, transisi hanya pudar di tahap gambar (lihat TabHost.kt)
+                TabHostContent(
+                    current = tab,
+                    reduceMotion = reduceMotion,
+                    prewarm = !Perf.lite && !isAppLocked,
+                    // Mode ringan: layar tidak direkam untuk blur bilah bawah (menghemat satu salinan layar per frame)
+                    modifier = Modifier.fillMaxSize().then(if (Perf.lite || !AppPrefs.glassFx) Modifier else Modifier.layerBackdrop(navBackdrop)).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier)
                 ) { currentTab ->
                     when (currentTab) {
                         0 -> HomeScreen(
@@ -408,6 +382,7 @@ fun AppRoot(
                             onNavigateToAnalytics = { go(2) },
                             onNavigateToReminders = { go(6) },
                             onNavigateToCoupleSpace = { go(7) },
+                            spacePosition = spacePosition,
                             onNavigateToMutasi = { go(1) },
                             onNavigateToAssets = { go(3) },
                             onNavigateToDebts = { go(10) },
@@ -470,7 +445,9 @@ fun AppRoot(
                             onLogin = { go(5) },
                             onToggleTheme = handleToggleTheme,
                             onOpenReminders = { go(6) },
-                            onOpenProfile = { go(5) }
+                            onOpenProfile = { go(5) },
+                            spacePosition = spacePosition,
+                            reminders = vm.reminders.collectAsState().value.count { it.isEnabled }
                         ) else ProLockedScreen("Ruang Pasangan")
                         10 -> DebtScreen(
                             s = s,
@@ -492,7 +469,7 @@ fun AppRoot(
                     }
                 }
 
-                // Liquid Bulge Bottom Navigation Bar (Visible on tabs 0, 1, 2, 3, 7, 10)
+                // Bilah navigasi bawah (Visible on tabs 0, 1, 2, 3, 7, 10)
                 if (tab in listOf(0, 1, 2, 3, 7, 10)) {
                     CardDealMenu(
                         visible = navMenuOpen,
@@ -501,33 +478,26 @@ fun AppRoot(
                         onSelect = { navMenuOpen = false; if (tab == 7) com.example.ui.screens.CoupleNav.openMenu(it) else go(it) },
                         items = if (tab == 7) com.example.ui.screens.coupleMenuItems() else DEAL_MENU_ITEMS
                     )
-                    // Catat Transaksi punya tombol angka sendiri di bawah, jadi bilah navigasi disembunyikan
+                    // Catat Transaksi memakai tepi bawah untuk Geser untuk simpan, jadi bilah navigasi disembunyikan
                     if (tab != 4) {
-                    // Ruang Pasangan punya bilah bawah sendiri; Pribadi mengembalikan bilah biasa
-                    if (tab == 7) com.example.ui.screens.CoupleBottomBar(
-                        menuOpen = navMenuOpen,
-                        onMenuClick = { quickBarOpen = false; navMenuOpen = !navMenuOpen },
-                        onTabPicked = { quickBarOpen = false; navMenuOpen = false },
-                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                    ) else if (AppPrefs.navGlass) LiquidGlassNav(
-                        currentTab = tab,
-                        onTabSelected = { quickBarOpen = false; navMenuOpen = false; go(it) },
-                        menuOpen = navMenuOpen,
-                        onMenuClick = { quickBarOpen = false; navMenuOpen = !navMenuOpen },
+                    // Ruang Pasangan punya bilah bawah sendiri; Pribadi mengembalikan bilah biasa. Keduanya tetap hidup setelah
+                    // pernah tampil: dulu tiap pindah ruang membangun kaca, ikon, dan teks bilah dari nol di frame pertama.
+                    val couple = tab == 7
+                    val shown = remember { BooleanArray(2) }; shown[if (couple) 1 else 0] = true
+                    if (shown[0]) LiquidGlassNav(
+                        currentTab = if (couple) 0 else tab, // keluar dari Ruang Pasangan selalu ke Beranda
+                        onTabSelected = { navMenuOpen = false; go(it) },
+                        menuOpen = navMenuOpen && !couple,
+                        onMenuClick = { navMenuOpen = !navMenuOpen },
                         backdrop = navBackdrop,
-                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                    ) else
-                    LiquidBulgeBottomBar(
-                        currentTab = tab,
-                        onTabSelected = { quickBarOpen = false; navMenuOpen = false; go(it) },
-                        // Di Beranda tombol + membuka accent bar; di tab lain langsung catat transaksi
-                        onFabClick = { navMenuOpen = false; if (tab == 0) quickBarOpen = !quickBarOpen else { addTxType = 0; go(4) } },
-                        fabOpen = quickBarOpen && tab == 0,
-                        menuOpen = navMenuOpen,
-                        onMenuClick = { quickBarOpen = false; navMenuOpen = !navMenuOpen },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding()
+                        modifier = Modifier.align(Alignment.BottomCenter).placedWhen(!couple).navigationBarsPadding()
+                    )
+                    if (shown[1]) CoupleGlassNav(
+                        menuOpen = navMenuOpen && couple,
+                        onMenuClick = { navMenuOpen = !navMenuOpen },
+                        onTabPicked = { navMenuOpen = false },
+                        backdrop = navBackdrop,
+                        modifier = Modifier.align(Alignment.BottomCenter).placedWhen(couple).navigationBarsPadding()
                     )
                     }
                     if (navMenuOpen) androidx.activity.compose.BackHandler { navMenuOpen = false }
@@ -540,31 +510,35 @@ fun AppRoot(
         GooseyDropHost(modifier = Modifier.align(Alignment.TopCenter))
         // Pulau pencatat otomatis dari notifikasi bank/e-wallet (desain "One island, every state")
         CaptureIslandHost(modifier = Modifier.align(Alignment.TopCenter))
+        StreakCelebrationHost(vm)
+        // Pergantian terang/gelap: tema lama terbuka melingkar dari tombol
+        ThemeFadeDriver()
+        ThemeFadeOverlay()
+        // Lembar di dalam latar supaya blur dan huruf tema ikut berlaku
+        sheet?.let { sh ->
+            AppBottomSheet(
+                onDismissRequest = { sheet = null },
+                containerColor = SheetSurface
+            ) {
+                when (sh) {
+                    Sheet.AddTx -> AddTxSheet(s, vm) { sheet = null }
+                    Sheet.NewPocket -> PocketSheet(s, vm, "new", null) { sheet = null }
+                    is Sheet.Move -> PocketSheet(s, vm, if (sh.deposit) "in" else "out", sh.pocket) { sheet = null }
+                    Sheet.ManageAccounts -> ManageAccountsSheet(s, vm) { sheet = null }
+                    Sheet.ManageCategories -> ManageCategoriesSheet(vm) { sheet = null }
+                    is Sheet.AccountDetail -> AccountDetailSheet(
+                        account = sh.account,
+                        balance = sh.balance,
+                        s = s,
+                        vm = vm,
+                        onDone = { sheet = null }
+                    )
+                }
+            }
+        }
     }
 
     UpdatePrompt()
     WhatsNewPrompt()
 
-    sheet?.let { sh ->
-        ModalBottomSheet(
-            onDismissRequest = { sheet = null },
-            containerColor = SheetSurface
-        ) {
-            when (sh) {
-                Sheet.AddTx -> AddTxSheet(s, vm) { sheet = null }
-                Sheet.NewPocket -> PocketSheet(s, vm, "new", null) { sheet = null }
-                is Sheet.Move -> PocketSheet(s, vm, if (sh.deposit) "in" else "out", sh.pocket) { sheet = null }
-                Sheet.ManageAccounts -> ManageAccountsSheet(s, vm) { sheet = null }
-                Sheet.ManageCategories -> ManageCategoriesSheet(vm) { sheet = null }
-                is Sheet.AccountDetail -> AccountDetailSheet(
-                    account = sh.account,
-                    balance = sh.balance,
-                    s = s,
-                    vm = vm,
-                    onEditAccount = { sheet = Sheet.ManageAccounts },
-                    onDone = { sheet = null }
-                )
-            }
-        }
-    }
 }

@@ -113,6 +113,11 @@ class DampedDragAnimation(
         }
     }
 
+    /** Pindah langsung tanpa meluncur (pilihan Animasi "Cepat"). */
+    fun snapToValue(value: Float) {
+        animationScope.launch { mutatorMutex.mutate { valueAnimation.snapTo(value.coerceIn(valueRange)) } }
+    }
+
     fun animateToValue(value: Float) {
         animationScope.launch {
             mutatorMutex.mutate {

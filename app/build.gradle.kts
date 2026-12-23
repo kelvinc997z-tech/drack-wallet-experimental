@@ -169,3 +169,8 @@ dependencies {
   "ksp"(libs.androidx.room.compiler)
   "ksp"(libs.moshi.kotlin.codegen)
 }
+
+composeCompiler {
+    // Kompiler Compose 2.2.10 dengan optimasi ini membuang dan membangun ulang isi layar setelah "if" bersarang (lihat CompilerGroupsTest)
+    featureFlags.add(org.jetbrains.kotlin.compose.compiler.gradle.ComposeFeatureFlag.OptimizeNonSkippingGroups.disabled())
+}

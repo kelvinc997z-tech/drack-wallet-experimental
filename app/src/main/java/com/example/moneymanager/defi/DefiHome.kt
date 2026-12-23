@@ -2,6 +2,8 @@ package com.example.moneymanager.defi
 
 
 
+import com.example.moneymanager.NavInk
+import com.example.moneymanager.AppBottomSheet
 import com.example.moneymanager.I18n
 import com.example.moneymanager.tr
 import android.content.ClipboardManager
@@ -19,7 +21,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -182,7 +183,7 @@ internal fun DefiHome(
                 DropdownMenuItem(text = { Text(tr("Tampilkan seed phrase")) }, leadingIcon = { AppIcon("🔑", size = 18.dp) }, onClick = { menu = false; onReveal() })
                 DropdownMenuItem(text = { Text(if (c.hideBalance) tr("Tampilkan saldo") else tr("Sembunyikan saldo")) }, leadingIcon = { AppIcon(if (c.hideBalance) "👁" else "🙈", size = 18.dp) }, onClick = { menu = false; c.toggleHide() })
                 DropdownMenuItem(text = { Text(if (c.showTestnets) tr("Sembunyikan jaringan uji") else tr("Tampilkan jaringan uji")) }, leadingIcon = { AppIcon("🧪", size = 18.dp) }, onClick = { menu = false; c.toggleTestnets() })
-                DropdownMenuItem(text = { Text(tr("Hapus dompet dari HP ini"), color = Coral) }, leadingIcon = { AppIcon("🗑", tint = Coral, size = 18.dp) }, onClick = { menu = false; onDelete() })
+                DropdownMenuItem(text = { Text(tr("Hapus dompet dari HP ini"), color = NavInk.legible(Coral)) }, leadingIcon = { AppIcon("🗑", tint = Coral, size = 18.dp) }, onClick = { menu = false; onDelete() })
             }
         }
     }
@@ -204,7 +205,7 @@ internal fun DefiHome(
             )
             val fiat = if (!c.hideBalance && bal != null) c.idrOf(ch, bal) else null
             Text(fiat ?: if (ch.isTestnet) tr("Jaringan uji coba · tidak bernilai") else " ", color = Dim, fontSize = 14.sp)
-            c.balanceError?.let { Text(it, color = Coral, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp)) }
+            c.balanceError?.let { Text(it, color = NavInk.legible(Coral), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp)) }
             c.portfolioIdr?.takeIf { !c.hideBalance }?.let {
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -365,7 +366,7 @@ private fun KaspaActivateCard(busy: Boolean, status: String?, onActivate: () -> 
 private fun NetworkSheet(c: DefiController, onDismiss: () -> Unit) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = SheetSurface) {
+    AppBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = SheetSurface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
             Text(tr("Pilih jaringan"), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text(tr("Saldo diperbarui otomatis untuk semua jaringan."), color = Dim, fontSize = 12.sp)
@@ -454,7 +455,7 @@ internal fun SolSendPage(c: DefiController, busy: Boolean, onNext: (to: String, 
         OutlinedTextField(
             value = to, onValueChange = { to = it.trim() }, label = { Text(tr("Alamat Solana tujuan")) }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), isError = err != null,
-            supportingText = { when { err != null -> Text(err, color = Coral); valid && to == c.solAddress -> Text(tr("Ini alamat Anda sendiri."), color = Amber); valid -> Text(tr("Format alamat valid ✓"), color = Mint) } },
+            supportingText = { when { err != null -> Text(err, color = NavInk.legible(Coral)); valid && to == c.solAddress -> Text(tr("Ini alamat Anda sendiri."), color = NavInk.legible(Amber)); valid -> Text(tr("Format alamat valid ✓"), color = NavInk.legible(Mint)) } },
             trailingIcon = {
                 TextButton(onClick = {
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -473,7 +474,7 @@ internal fun SolSendPage(c: DefiController, busy: Boolean, onNext: (to: String, 
             trailingIcon = { TextButton(onClick = { onNext(to, "", true) }, enabled = valid && !busy) { Text(tr("Maks"), color = Sky) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             colors = fieldColors(), shape = RoundedCornerShape(14.dp),
-            textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
     if (ch.isTestnet) WarnBox(tr("Solana Devnet adalah jaringan uji coba: SOL-nya tidak bernilai. Cocok untuk mencoba alur kirim."))

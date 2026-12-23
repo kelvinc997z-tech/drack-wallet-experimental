@@ -14,6 +14,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_m_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -25,6 +26,7 @@
             android:textSize="13sp"
             android:textStyle="bold" />
         <TextView
+            android:fontFamily="@font/plusjakarta_medium"
             android:id="@+id/widget_m_updated"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -48,6 +50,7 @@
         android:orientation="vertical"
         android:visibility="gone">
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_m_total"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -57,6 +60,7 @@
             android:textSize="20sp"
             android:textStyle="bold" />
         <TextView
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_m_pnl"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

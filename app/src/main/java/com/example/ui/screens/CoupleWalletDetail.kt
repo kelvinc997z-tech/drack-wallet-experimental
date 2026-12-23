@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.moneymanager.AppBottomSheet
 import com.example.moneymanager.appExpenseColor
 import com.example.moneymanager.appIncomeColor
 import androidx.compose.foundation.background
@@ -10,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
@@ -67,7 +67,7 @@ internal fun CoupleWalletDetailSheet(
     val accType = AccountType.from(wallet.type)
     val fmt = remember { java.text.SimpleDateFormat("d MMM yyyy HH.mm", I18n.locale) }
 
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = SheetSurface
@@ -95,7 +95,7 @@ internal fun CoupleWalletDetailSheet(
 
             GlassCard(Modifier.fillMaxWidth()) {
                 Text(tr("Saldo Saat Ini"), color = Dim, fontSize = 11.sp)
-                Text(balance.rp(), color = if (balance >= 0) Mint else Coral, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(balance.rp(), color = if (balance >= 0) appIncomeColor() else appExpenseColor(), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
@@ -114,19 +114,13 @@ internal fun CoupleWalletDetailSheet(
                 }
             }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle(tr("Riwayat Transaksi"), scrim = false)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AppChip(text = tr("Bulan Ini"), selected = !allTime) { allTime = false }
-                    AppChip(text = tr("Semua Database"), selected = allTime) { allTime = true }
-                }
-            }
+            com.example.moneymanager.HistoryHeader(tr("Riwayat"), allTime = allTime) { allTime = it }
 
             if (shown.isEmpty()) {
                 EmptyState(
                     icon = "🧾",
                     title = if (allTime) tr("Belum ada transaksi bersama di rekening ini")
-                            else tr("Belum ada transaksi di bulan ini. Ketuk 'Semua Database' untuk melihat riwayat lengkap.")
+                            else tr("Belum ada transaksi di bulan ini. Pilih 'Semua waktu' di kanan atas untuk melihat riwayat lengkap.")
                 )
             } else {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -138,7 +132,7 @@ internal fun CoupleWalletDetailSheet(
                                     Text(fmt.format(java.util.Date(t.dateMillis)) + (if (t.paidByName.isNotBlank()) " · " + t.paidByName else ""), color = Dim, fontSize = 11.sp, maxLines = 1)
                                 }
                                 val inc = t.type == "INCOME"
-                                Text((if (inc) "+ " else "- ") + t.amount.toLong().rp(), color = if (inc) Mint else Coral, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text((if (inc) "+ " else "- ") + t.amount.toLong().rp(), color = if (inc) appIncomeColor() else appExpenseColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Dihasilkan oleh tools/gen_themes.py -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#FF5A61CC" />
+    <solid android:color="#FFB8C0FA" />
     <corners android:radius="14dp" />
 </shape>

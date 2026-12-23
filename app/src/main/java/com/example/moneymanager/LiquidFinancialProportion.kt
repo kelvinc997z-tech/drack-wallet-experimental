@@ -197,8 +197,8 @@ fun LiquidDonut(
                         val dimmed = 1f - 0.65f * dim * (1f - p)
                         val layout = textMeasurer.measure(
                             "$pct%",
-                            TextStyle(
-                                color = (if (onLight) Color(0xFF0F172A) else Color.White).copy(alpha = labelAlpha * dimmed),
+                            TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, 
+                                color = (if (onLight) Color(0xFF161A17) else Color.White).copy(alpha = labelAlpha * dimmed),
                                 fontSize = labelSize,
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -395,7 +395,7 @@ fun MultiSegmentLiquidBar(
             .fillMaxWidth()
             .height(22.dp)
             .clip(RoundedCornerShape(11.dp))
-            .background(if (isDark) Color.White.copy(alpha = 0.05f) else Color(0xFFE2E8F0))
+            .background(if (isDark) Color.White.copy(alpha = 0.05f) else Color(0xFFE1E6DF))
             .pointerInput(Unit) {
                 detectTapGestures { pos ->
                     val list = latestItems
@@ -496,7 +496,7 @@ fun LiquidCategoryProportionRow(
             ) {
                 Text(
                     "${(item.percentage * 100).toInt()}%",
-                    color = if (isDark) item.color else Color(0xFF0F172A),
+                    color = if (isDark) item.color else Color(0xFF161A17),
                     fontSize = 11.sp, fontWeight = FontWeight.ExtraBold
                 )
             }
@@ -507,7 +507,7 @@ fun LiquidCategoryProportionRow(
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(if (isDark) Color.White.copy(alpha = 0.06f) else Color(0xFFE2E8F0))
+                .background(if (isDark) Color.White.copy(alpha = 0.06f) else Color(0xFFE1E6DF))
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 val fw = size.width * fill.value

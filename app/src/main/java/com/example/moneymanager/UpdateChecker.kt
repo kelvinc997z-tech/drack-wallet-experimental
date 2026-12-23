@@ -173,7 +173,7 @@ fun UpdatePrompt() {
         confirmButton = {
             Button(
                 enabled = !busy, shape = AppButtonShape,
-                colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
+                colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton),
                 onClick = { if (ready != null) installApk(context, ready!!) else start() }
             ) { Text(if (ready != null) tr("Pasang") else if (error != null) tr("Coba lagi") else if (busy) tr("Mengunduh…") else tr("Unduh"), fontWeight = FontWeight.Bold) }
         },

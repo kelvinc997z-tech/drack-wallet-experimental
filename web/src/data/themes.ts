@@ -2,7 +2,7 @@ import { RAINBOW, THEMES as GEN, type ThemeDef as GenDef } from './themes.gen.ts
 import { contrast } from './brands.ts'
 
 export { MASCOTS, RAINBOW, type MascotShape } from './themes.gen.ts'
-export type ThemeDef = Omit<GenDef, 'fx'> & { fx: GenDef['fx'] | 'lgfull' | 'nature' }
+export type ThemeDef = Omit<GenDef, 'fx'> & { fx: GenDef['fx'] | 'lgfull' | 'nature' | 'dotmatrix' }
 
 /** Tema yang sama dengan aplikasi Android tapi belum ada di generator:
  *  Liquid Glass Penuh (kaca bening di atas wallpaper gelombang) dan Alam Live (lanskap piksel hidup mengikuti jam & cuaca). */
@@ -11,6 +11,8 @@ const EXTRA: ThemeDef[] = [
   { id: 'alam', name: 'Alam Live', group: 'Alam', dark: false, free: false, mascot: null, fx: 'nature', grad: null, bg: '#8EC9F5', card: '#FFFFFF', ink: '#10243A', dim: '#47607A', accent: '#2479B3', hero: '#1F6FA8', cta: '#1F6FA8', ctaInk: '#FFFFFF' },
   { id: 'alammalam', name: 'Alam Live Malam', group: 'Alam', dark: true, free: false, mascot: null, fx: 'nature', grad: null, bg: '#0B1630', card: '#16223C', ink: '#E8F0FF', dim: '#9FB0CC', accent: '#7FB6FF', hero: '#1D3A66', cta: '#7FB6FF', ctaInk: '#081426' },
 ]
+/** Titik Matriks (Android): hanya dipakai di etalase landing. Belum ada di dasbor web, jadi tidak masuk THEMES. */
+export const MATRIKS: ThemeDef = { id: 'titik', name: 'Titik Matriks', group: 'Minimal', dark: true, free: true, mascot: null, fx: 'dotmatrix', grad: null, bg: '#000000', card: '#151515', ink: '#F2F2F2', dim: '#9E9E9E', accent: '#E0301E', hero: '#151515', cta: '#E0301E', ctaInk: '#FFFFFF' }
 export const THEMES: ThemeDef[] = [...GEN, ...EXTRA]
 export const THEME_GROUPS = ['Lucu', 'Karakter', 'Alam', 'Profesional', 'Kaca', 'Gradasi'] as const
 

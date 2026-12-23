@@ -246,7 +246,7 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
                     m.contains("tidak ditemukan") -> IllegalArgumentException(tr("Kode tidak ditemukan. Cek lagi kode dari pasangan."))
                     m.contains("Terlalu banyak percobaan") -> IllegalStateException(tr("Terlalu banyak percobaan kode. Tunggu 15 menit lalu coba lagi."))
                     m.contains("penuh") -> IllegalStateException(tr("Ruang ini sudah berisi 2 akun."))
-                    m.contains("milik Anda") -> IllegalStateException(tr("Ini kode ruang Anda sendiri. Kirim kode ini ke pasangan."))
+                    m.contains("milik Anda") -> IllegalStateException(tr("Ini kode ruang kamu sendiri. Kirim kode ini ke pasangan."))
                     else -> friendlyError(e)
                 }
             }

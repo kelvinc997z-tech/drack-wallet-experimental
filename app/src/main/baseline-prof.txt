@@ -1,0 +1,6 @@
+# Kode layar aplikasi dikompilasi lebih dulu saat dipasang, tidak menunggu HP mempelajarinya sambil dipakai.
+# Tanpa berkas ini hanya pustaka Compose yang ikut, jadi guliran dan animasi patah-patah di hari-hari pertama.
+HSPLcom/example/**;->**(**)**
+Lcom/example/**;
+HSPLcom/kyant/**;->**(**)**
+Lcom/kyant/**;

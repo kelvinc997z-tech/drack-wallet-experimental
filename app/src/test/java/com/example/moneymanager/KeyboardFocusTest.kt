@@ -6,7 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
@@ -61,7 +63,9 @@ class KeyboardFocusTest {
         val vm = MainViewModel(app)
         rule.setContent { DrackWalletApp(vm) }
         rule.waitForIdle()
-        rule.onNodeWithTag("okx_btn_send").performClick()
+        // Tombol bisa tertutup bilah navigasi kaca yang melayang di bawah layar uji, sehingga ketukan
+        // jatuh ke bilah itu. Tes ini menguji fokus kolom isian, bukan ketukan, jadi aksi klik dipanggil langsung.
+        rule.onNodeWithTag("okx_btn_send").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
         for (tag in listOf("note_input")) {
             rule.onNodeWithTag(tag).performScrollTo().performClick()

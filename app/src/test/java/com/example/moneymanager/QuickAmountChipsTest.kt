@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +31,19 @@ class QuickAmountChipsTest {
         rule.onNodeWithTag("quick_amount_10000").assertIsDisplayed().performClick()
         rule.onNodeWithTag("quick_amount_50000").performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("amount_display").assertTextContains("60.000", substring = true)
+        rule.onNodeWithTag("amount_display", useUnmergedTree = true).assertTextContains("60.000", substring = true)
+    }
+
+    /** Jumlah diketik lewat keyboard angka HP; tampilannya langsung berformat dan Geser untuk simpan tetap ada di layar. */
+    @Test fun typedAmountIsFormatted() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        I18n.set(app, I18n.Lang.ID); ThemeState.init(app)
+        val vm = MainViewModel(app)
+        val acc = listOf(AccountEntity(id = 1, name = "BCA", initialBalance = 0, type = "BANK") to 1_000_000L)
+        rule.setContent { MaterialTheme { ManualAddTxScreen(UiState(accounts = acc), vm, onBack = {}) } }
+        rule.onNodeWithTag("amount_input").performTextInput("75000")
+        rule.waitForIdle()
+        rule.onNodeWithTag("amount_display", useUnmergedTree = true).assertTextContains("75.000", substring = true)
+        rule.onNodeWithText("Geser untuk simpan", useUnmergedTree = true).assertIsDisplayed()
     }
 }

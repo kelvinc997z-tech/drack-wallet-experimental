@@ -250,7 +250,7 @@ class CoupleScreenTest {
         showScreen(txs, gl, groceries, onEditGoal = { id, _, _, _ -> editedGoal = id }, onClear = { cleared = it })
         rule.onNodeWithTag("couple_nav_plan").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Impian tercapai, selamat berdua! 🎉").assertExists()
+        rule.onNodeWithText("Impian tercapai, selamat berdua!").assertExists()
         shot("4b-impian-tenggat")
         rule.onAllNodesWithTag("btn_edit_goal")[0].performClick()
         rule.waitForIdle()

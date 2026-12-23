@@ -166,7 +166,9 @@ fun ManualAddTxScreen(
     }
     var showDetail by remember { mutableStateOf(false) }
     var showCategorySheet by remember { mutableStateOf(false) }
-    val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    // Keyboard angka langsung terbuka bila nominal masih kosong; ditutup dengan tombol Selesai atau Kembali
+    val amountFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { if (!isEdit && amountLong == 0L) runCatching { amountFocus.requestFocus() } }
 
     var saveLock by remember { mutableStateOf(false) }
     LaunchedEffect(amountString, doneDetail) { saveLock = false }
@@ -258,17 +260,11 @@ fun ManualAddTxScreen(
                     if (amountLong > 0) (if (txTypeIndex == 1) appIncomeColor() else Ink) else Dim.copy(alpha = 0.55f),
                     androidx.compose.animation.core.tween(if (reduceMo) 0 else 200), label = "amountTone"
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Nominal panjang (mis. Rp500.000.000.000) mengecil supaya tetap satu baris di dalam kartu
-                    androidx.compose.foundation.text.BasicText(
-                        "Rp ${if (amountLong > 0) java.text.NumberFormat.getIntegerInstance(Locale("id", "ID")).format(amountLong) else "0"}",
-                        style = androidx.compose.ui.text.TextStyle(color = amountTone, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, fontFamily = dotFont()),
-                        maxLines = 1, softWrap = false,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 44.sp, stepSize = 2.sp),
-                        modifier = Modifier.weight(1f, fill = false).testTag("amount_display")
-                    )
-                    Box(Modifier.padding(start = 4.dp).width(3.dp).height(38.dp).background(typeColor))
-                }
+                AmountField(
+                    digits = amountString,
+                    display = "Rp ${if (amountLong > 0) Money.dots(amountLong) else "0"}",
+                    onDigits = { amountString = it }, color = amountTone, focus = amountFocus
+                )
               }
             }
 
@@ -279,7 +275,7 @@ fun ManualAddTxScreen(
                     val label = tr("+{0}rb", k)
                     val desc = tr("Tambah {0} ribu rupiah", k)
                     Box(
-                        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(appSubtleFill())
+                        Modifier.weight(1f).heightIn(min = 48.dp).controlBase(RoundedCornerShape(16.dp), appSubtleFill())
                             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = desc) { amountString = ((amountLong + v).coerceAtMost(999_999_999_999L)).toString() }
                             .semantics { contentDescription = desc }.testTag("quick_amount_$v"),
                         contentAlignment = Alignment.Center
@@ -299,7 +295,7 @@ fun ManualAddTxScreen(
                     if (over) tr("Melewati batas bulanan {0} sebesar {1}", limit.rp(), (projected - limit).rp())
                     else tr("Sisa batas bulanan: {0}", (limit - projected).rp()),
                     color = tint, fontSize = 12.sp, fontWeight = if (over || near) FontWeight.SemiBold else FontWeight.Normal,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().testTag("spend_limit_warning_card")
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().wrapContentWidth().themeScrim(10.dp, 3.dp).testTag("spend_limit_warning_card")
                 )
             }
 
@@ -324,7 +320,7 @@ fun ManualAddTxScreen(
             val currentCategorySubs = remember(selectedCategoryId, allSubs) { allSubs.filter { it.parentCategoryId == selectedCategoryId } }
             AnimatedVisibility(visible = txTypeIndex != 2 && currentCategorySubs.isNotEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(tr("Subkategori"), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.themeScrim(10.dp, 4.dp))
+                    Text(tr("Subkategori"), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.themeScrim(10.dp, 2.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         currentCategorySubs.forEach { sub ->
                             val picked = note.contains("[${sub.name}]")
@@ -367,11 +363,11 @@ fun ManualAddTxScreen(
             }
 
             // Catatan
-            Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(quickFill()).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().height(52.dp).controlBase(RoundedCornerShape(16.dp), quickFill()).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Default.Edit, contentDescription = null, tint = Dim, modifier = Modifier.size(18.dp))
                 androidx.compose.foundation.text.BasicTextField(
                     value = note, onValueChange = { note = it.take(100) }, singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 15.sp),
+                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 15.sp),
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(Ink),
                     modifier = Modifier.weight(1f).testTag("note_input"),
                     decorationBox = { inner -> if (note.isEmpty()) Text(tr("Catatan (opsional)"), color = Dim, fontSize = 15.sp); inner() }
@@ -386,7 +382,7 @@ fun ManualAddTxScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(if (isValid) quickFill() else Color.Transparent)
+                    Modifier.controlBase(RoundedCornerShape(50), if (isValid) quickFill() else Color.Transparent)
                         .clickable(enabled = isValid) { save(again = true) }.padding(horizontal = 16.dp, vertical = 10.dp).testTag("btn_save_again"),
                     contentAlignment = Alignment.Center
                 ) { Text(tr("Simpan & lagi"), color = if (isValid) Ink else Dim.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
@@ -416,14 +412,8 @@ fun ManualAddTxScreen(
             Spacer(Modifier.height(8.dp))
         }
 
-        if (!imeVisible) SlideToConfirm(tr("Geser untuk simpan"), enabled = isValid, onConfirm = { save(again = false) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("slide_to_save"))
-        if (!imeVisible) QuickNumPad(
-            onDigit = { d -> amountString = (amountString + d).trimStart('0').take(12) },
-            onBackspace = { amountString = amountString.dropLast(1) },
-            onClear = { amountString = "" },
-            canSave = isValid, onSave = { save(again = false) },
-            modifier = Modifier.navigationBarsPadding()
-        )
+        // Selalu tampil: di atas keyboard saat keyboard terbuka, di tepi bawah saat tertutup
+        SlideToConfirm(tr("Geser untuk simpan"), enabled = isValid, onConfirm = { save(again = false) }, modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp).testTag("slide_to_save"))
     }
         doneDetail?.let { d -> SaveDoneOverlay(title = tr("Tersimpan"), detail = d) { doneDetail = null; onSuccessSaved?.invoke() } }
     }
@@ -437,7 +427,7 @@ fun ManualAddTxScreen(
     }
 
     // Semua kategori: cari, buat baru, pilih
-    if (showCategorySheet) ModalBottomSheet(onDismissRequest = { showCategorySheet = false; categoryQuery = "" }, containerColor = SheetSurface) {
+    if (showCategorySheet) AppBottomSheet(onDismissRequest = { showCategorySheet = false; categoryQuery = "" }, containerColor = SheetSurface) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             OutlinedTextField(
                 colors = appFieldColors(), value = categoryQuery, onValueChange = { categoryQuery = it.take(60) }, singleLine = true,
@@ -445,7 +435,7 @@ fun ManualAddTxScreen(
                 leadingIcon = { AppIcon("🔍", tint = Dim, size = 16.dp) },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { useTypedCategory(); showCategorySheet = false }),
-                textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 14.sp), shape = AppFieldShape,
+                textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 14.sp), shape = AppFieldShape,
                 modifier = Modifier.fillMaxWidth().testTag("input_category_typed")
             )
             if (typedName.isNotEmpty() && exactMatch == null) {
@@ -669,7 +659,7 @@ internal fun AccountDropdown(
         if (label != null) { BankLabel(label); Spacer(Modifier.height(6.dp)) }
         Box {
             if (pill) Row(
-                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(quickFill())
+                Modifier.fillMaxWidth().height(48.dp).controlBase(RoundedCornerShape(24.dp), quickFill())
                     .clickable(role = androidx.compose.ui.semantics.Role.DropdownList, onClickLabel = label ?: tr("Rekening")) { open = true }
                     .padding(horizontal = 16.dp).testTag(tag),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)

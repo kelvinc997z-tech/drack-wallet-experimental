@@ -108,7 +108,7 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
                             color = when { net > 0 -> appExpenseColor(); net < 0 -> appIncomeColor(); else -> appTextDim() }, // ikut warna Lend (merah) / Debt (hijau)
                             fontSize = 18.sp, fontWeight = FontWeight.Bold
                         )
-                        Text(
+                        FitLine(
                             if (net >= 0) tr("Piutang lebih besar dari utang") else tr("Utang lebih besar dari piutang"),
                             color = appTextDim(), fontSize = 11.sp
                         )
@@ -123,7 +123,7 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
 
         // Filter
         item {
-            Row(Modifier.fillMaxWidth().themeScrim(8.dp, 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DebtFilter.entries.forEach { f ->
                     val count = when (f) {
                         DebtFilter.ALL -> debts.size
@@ -274,7 +274,7 @@ private fun DebtAddButton(label: String, accent: Color, modifier: Modifier = Mod
             .pressScale(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+    ) { Text(label, color = NavInk.legible(accent, 0.14f), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
@@ -297,6 +297,7 @@ private fun DebtRow(
     Column(
         Modifier
             .fillMaxWidth()
+            .cardBase(RoundedCornerShape(18.dp))
             .clip(RoundedCornerShape(18.dp))
             .background(if (LocalIsDark.current) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.75f))
             .border(1.dp, if (overdue) Coral.copy(alpha = 0.55f) else Hairline.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
@@ -336,7 +337,7 @@ private fun DebtRow(
                 d.isSettled -> Text(tr("Lunas {0}", d.settledAt?.fmtDate() ?: "").trim(), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 d.dueDate != null -> Text(
                     (if (overdue) tr("Lewat jatuh tempo · ") else tr("Jatuh tempo ")) + d.dueDate.fmtDate(),
-                    color = if (overdue) Coral else Warn, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+                    color = NavInk.legible(if (overdue) Coral else Warn), fontSize = 11.sp, fontWeight = FontWeight.SemiBold
                 )
                 d.note.isNotBlank() -> Text(d.note, color = appTextDim(), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -391,7 +392,7 @@ private fun DebtActionChip(label: String, color: Color, modifier: Modifier = Mod
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+    ) { Text(label, color = NavInk.legible(color, 0.14f), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
 }
 
 /** Pemilih rekening dengan saldo saat ini di bawah nama. */
@@ -451,7 +452,7 @@ private fun DebtEntrySheet(
         debt.isDebt -> tr("Tambah Utang")
         else -> tr("Tambah Piutang")
     }
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = SheetSurface,
@@ -541,7 +542,7 @@ private fun DebtEntrySheet(
                     enabled = valid,
                     modifier = Modifier.weight(1.4f).height(48.dp).testTag("btn_save_debt_entry"),
                     shape = AppButtonShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
+                    colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton)
                 ) { Text(tr("Simpan"), fontWeight = FontWeight.Bold) }
             }
         }
@@ -552,7 +553,7 @@ private fun DebtEntrySheet(
 private fun DebtBadge(text: String, color: Color) {
     Box(
         Modifier.clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = 0.16f)).padding(horizontal = 6.dp, vertical = 1.dp)
-    ) { Text(text, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+    ) { Text(text, color = NavInk.legible(color, 0.16f), fontSize = 11.sp, fontWeight = FontWeight.Bold) }
 }
 
 /** Formulir tambah / ubah utang-piutang. */
@@ -585,7 +586,7 @@ private fun DebtEditorSheet(
     val valid = name.isNotBlank() && amount in 1..Ledger.MAX_AMOUNT
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = SheetSurface,
@@ -755,7 +756,7 @@ private fun DebtEditorSheet(
                     enabled = valid,
                     modifier = Modifier.weight(1.4f).height(48.dp).testTag("btn_save_debt"),
                     shape = AppButtonShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
+                    colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton)
                 ) { Text(tr("Simpan"), fontWeight = FontWeight.Bold) }
             }
         }

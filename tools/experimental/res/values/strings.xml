@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nama aplikasi untuk build percobaan (lihat tools/experimental/experimental.init.gradle) -->
+<resources>
+    <string name="app_name" translatable="false">Drack Wallet Experimental</string>
+</resources>

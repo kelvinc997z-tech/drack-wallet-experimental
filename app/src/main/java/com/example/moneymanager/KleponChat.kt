@@ -41,7 +41,7 @@ fun KleponFab(vm: MainViewModel, monthName: String, modifier: Modifier = Modifie
     ) {
         Icon(Icons.Default.AutoAwesome, contentDescription = tr("Tanya Klepon"), tint = fg, modifier = Modifier.size(26.dp))
     }
-    if (open) androidx.compose.material3.ModalBottomSheet(
+    if (open) AppBottomSheet(
         onDismissRequest = { open = false },
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = false),
         containerColor = SheetSurface, properties = ImeFirstSheetProperties
